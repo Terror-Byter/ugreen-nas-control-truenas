@@ -1,18 +1,13 @@
-## What and why
+## What changed and why?
 
-<!-- One topic per PR. Link the issue: Fixes #123 -->
+<!-- Keep the change focused. Link a TrueNAS port issue if relevant. -->
 
-## Tested on
+## Verification
 
-- [ ] Model / hardware:
-- [ ] Harness only (`just harness <model>`)
+- [ ] Ran the relevant offline checks (start with `just truenas-check`).
+- [ ] Documented user-facing changes and any checks not run.
+- [ ] Kept upstream credits and attribution intact.
 
-## Checklist
+Hardware model and TrueNAS version, if tested on a NAS:
 
-- [ ] `just check` passes
-- [ ] One fragment `.changes/<slug>.md` (or label `no-changelog`)
-- [ ] Contributor credits checked: original authors/co-authors preserved; fragment acknowledgements and shared credits updated where applicable
-- [ ] Texts added in every language (en, de, es, fr, it, nl, zh)
-- [ ] No edit to `plugin/ugreen-nas-control.plg`, `CHANGELOG.md` or any generated file (`just generated-check`)
-- [ ] Docs updated where behaviour changed (`just docs` if `web/models/` changed)
-- [ ] PR title is `type(scope): summary`
+<!-- Do not include credentials, private keys, identifying device data, or unreviewed logs. -->

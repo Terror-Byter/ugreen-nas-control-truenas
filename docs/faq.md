@@ -2,11 +2,11 @@
 
 ## What does it do
 
-Feature list: [README](../README.md#what-it-does). Fan safety rules: [fan.md](fan.md#safety-logic). Supported languages: [translations.md](translations.md).
+Feature list: [README](https://github.com/ugreen-nas-control/ugreen-nas-control#what-it-does). Fan safety rules: [fan.md](fan.md#safety-logic). Supported languages: [translations.md](translations.md).
 
 ## Is my model supported
 
-The table in the [README](../README.md#your-model-your-status); evidence per model: [hardware.md](hardware.md). Not green: [report your model](cli.md#report-a-model).
+The table in the [README](https://github.com/ugreen-nas-control/ugreen-nas-control#your-model-your-status); evidence per model: [hardware.md](hardware.md). Not green: [report your model](cli.md#report-a-model).
 
 ## Coming from UGREEN LED Control
 
@@ -18,7 +18,7 @@ The DH2300 and DH4300 Plus use ARM chips (Rockchip) and cannot run Unraid, which
 
 ## Where do I ask
 
-Questions and ideas go to [Discussions](https://github.com/ugreen-nas-control/ugreen-nas-control/discussions) or the Unraid forum thread, bugs to an issue: [which channel for what](../.github/CONTRIBUTING.md#where-to-ask).
+Questions and ideas go to [Discussions](https://github.com/ugreen-nas-control/ugreen-nas-control/discussions) or the Unraid forum thread, bugs to an issue: [which channel for what](https://github.com/ugreen-nas-control/ugreen-nas-control/blob/main/.github/CONTRIBUTING.md#where-to-ask).
 
 ## What to include in a support request
 

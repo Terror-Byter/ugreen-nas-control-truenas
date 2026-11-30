@@ -225,7 +225,7 @@ _deps:
 models-check:
     bun web/tools/check-models.ts
 
-# Regenerate the models tables and derived facts (languages, Unraid minimum, kernel claim) in README.md, docs/hardware.md and the CA overview in plugins/ugreen-nas-control.xml, and the issue forms in .github/ISSUE_TEMPLATE, from web/models/ and docs/site/facts.ts
+# Regenerate the models tables and derived facts (languages, Unraid minimum, kernel claim) in docs/hardware.md and the CA overview in plugins/ugreen-nas-control.xml, and the issue forms in .github/ISSUE_TEMPLATE, from web/models/ and docs/site/facts.ts
 [group('docs')]
 docs:
     bun docs/tools/gen-docs.ts

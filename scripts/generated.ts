@@ -28,7 +28,7 @@ export const REGISTRY_JSON = 'backend/internal/nasctl/models.json';
 export const CA_XML = 'plugins/ugreen-nas-control.xml';
 
 /** Blocks rendered into hand-written files and the registry JSON (docs/tools/gen-docs.ts). Tracked: GitHub renders the docs. */
-export const DOC_FILES = ['README.md', 'docs/hardware.md', REGISTRY_JSON, CA_XML] as const;
+export const DOC_FILES = ['docs/hardware.md', REGISTRY_JSON, CA_XML] as const;
 
 /** The issue forms the Feedback page pre-fills, written by docs/tools/gen-templates.ts. Tracked: GitHub reads them from the repo. */
 export const TEMPLATE_FILES = ['.github/ISSUE_TEMPLATE/model-report.yml', '.github/ISSUE_TEMPLATE/bug.yml'] as const;

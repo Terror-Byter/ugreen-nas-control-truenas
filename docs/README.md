@@ -1,10 +1,19 @@
 # Documentation
 
-One line per file: what it answers. One topic per file; a topic that appears elsewhere links here.
+## TrueNAS port
+
+- [README.md: features and verified hardware](../README.md)
+- [TrueNAS development and testing](../truenas/README.md)
+- [Terminal installer and rollback tooling](../truenas/release/README.md)
+- [Contributing to the port](../.github/CONTRIBUTING.md)
+
+## Upstream reference
+
+The remaining documents describe the original Unraid project or shared hardware code. Upstream installation instructions, release procedures and model compatibility do not apply to the TrueNAS port.
 
 ## Using the plugin
 
-- [README.md](../README.md) — What the plugin does, how to install it, which models are verified.
+- [Upstream README](https://github.com/ugreen-nas-control/ugreen-nas-control) — What the original plugin does, how to install it on Unraid, and which models upstream has verified.
 - [docs/faq.md](faq.md) — Is my model supported, where to ask, what to send with a support request, the disclaimer.
 - [docs/hardware.md](hardware.md) — What each verification status means, the per-model evidence, how to add a model.
 - [docs/cli.md](cli.md) — Which commands exist (`ugreen-nas-fan`, `ugreen-nas-ctl`), what `status` and `report` print, how to report a model.

@@ -8,8 +8,8 @@ An unofficial TrueNAS SCALE port of [UGREEN NAS Control](https://github.com/ugre
 
 ## Verified hardware
 
-| NAS | OS tested | Status |
-| --- | --- | --- |
+| NAS                          | OS tested                 | Status                                                     |
+| ---------------------------- | ------------------------- | ---------------------------------------------------------- |
 | UGREEN NASync **DXP4800 GT** | **TrueNAS SCALE 25.10.8** | Core features verified on physical hardware, November 2026 |
 
 This is the only model and TrueNAS release verified for this port. The upstream Unraid compatibility list is not a TrueNAS support list.
@@ -35,6 +35,12 @@ This is the only model and TrueNAS release verified for this port. The upstream 
 - [Releases for this fork](https://github.com/Terror-Byter/ugreen-nas-control-truenas/releases): there is no public TrueNAS package yet. Use only a release explicitly labeled for TrueNAS once one is published.
 - [Project site](https://terror-byter.github.io/ugreen-nas-control-truenas/) and [interactive demo](https://terror-byter.github.io/ugreen-nas-control-truenas/demo.html). The demo uses sample data and does not connect to a real NAS.
 - **TrueNAS feedback:** report bugs in [this fork’s issue tracker](https://github.com/Terror-Byter/ugreen-nas-control-truenas/issues). The port's Feedback page can preview, copy or download a report. Hardware details are optional and nothing is sent automatically. Please don't file TrueNAS port reports with the original Unraid maintainers.
+
+## Source layout
+
+- [`truenas/`](truenas/README.md) contains the port, native services, dashboard, and terminal installer tooling.
+- [`backend/`](docs/architecture.md) and [`web/`](web/) contain shared upstream hardware and interface code. The port builds from some templates and styles under `web/plugin/`.
+- [`plugin/`](plugin/README.md), `plugins/`, and `ca_profile.xml` are retained upstream build and test references. They are not TrueNAS installers or catalog entries. The [documentation index](docs/README.md) distinguishes port documentation from upstream reference material.
 
 ## Credits
 

@@ -1,5 +1,5 @@
 // Renders the model tables of the docs from web/models/ (the registry) between <!-- models:start --> and
-// <!-- models:end --> in README.md and docs/hardware.md. Also checks the hand-written docs: every repo-relative link
+// <!-- models:end --> in docs/hardware.md (upstream reference only). Also checks the hand-written docs: every repo-relative link
 // and anchor and every path in backticks must exist, every `just <recipe>` must be a recipe of the justfile, and
 // docs/README.md (the hand-written index) must link every Markdown file.
 //
@@ -9,13 +9,12 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { loadModels } from '../../web/models/index';
 import { ALL_OUTPUTS, CA_XML, DOC_FILES, REGISTRY_JSON } from '../../scripts/generated';
-import { LANGUAGES, NO_KERNEL_MODULE, SITE, UNRAID_PLUS, caOverview } from '../site/facts';
+import { SITE, caOverview } from '../site/facts';
 import { lintCredits } from './credits-lint';
 import { lintFacts } from './facts-lint';
-import { shieldsText } from './shields';
-import { FORUM_TESTERS, MAINTAINERS, TESTERS } from './testers';
+import { MAINTAINERS, TESTERS } from './testers';
 import { format } from '../../scripts/format';
-import { CAPABILITIES, type Capability, type Model, type Overall, SERIES, monthYear, overallStatus } from '../../web/models/schema';
+import { CAPABILITIES, type Capability, type Model, monthYear, overallStatus } from '../../web/models/schema';
 import { CAPABILITY_LABEL, EVIDENCE_HELP, EVIDENCE_LABEL, OVERALL_HELP, OVERALL_LABEL, checkText } from '../site/content';
 
 const root = resolve(import.meta.dir, '../..');
@@ -42,33 +41,6 @@ function summary(): string {
     const rows = models.map(m => [link(m), ...CAPABILITIES.map(c => cellText(m, c)), OVERALL_LABEL[overallStatus(m)]]);
     const words = (Object.keys(EVIDENCE_LABEL) as (keyof typeof EVIDENCE_LABEL)[]).map(e => `**${EVIDENCE_LABEL[e]}**: ${lower(EVIDENCE_HELP[e])}`).join('. ');
     return [table(['Model', ...CAPABILITIES.map(c => CAPABILITY_LABEL[c]), 'Overall'], rows), '', `${words}.`].join('\n');
-}
-
-const OVERALL_SYMBOL: Record<Overall, string> = { verified: '●', community: '◔', partial: '◐', expected: '○' };
-const RANK: Record<Overall, number> = { verified: 0, partial: 1, community: 2, expected: 3 };
-
-/** README list: one line per series, models grouped by overall status (best first); the full matrix stays in docs/hardware.md. */
-function compact(): string {
-    const overalls = (Object.keys(RANK) as Overall[]).filter(o => models.some(m => overallStatus(m) === o));
-    const counts = overalls.map(o => `${models.filter(m => overallStatus(m) === o).length} ${OVERALL_LABEL[o].toLowerCase()}`).join(', ');
-    const legend = overalls.map(o => `${OVERALL_SYMBOL[o]} ${OVERALL_LABEL[o].toLowerCase()}`).join(' · ');
-    const lines = SERIES.map(s => {
-        const ms = models
-            .filter(m => m.series === s)
-            .sort((x, y) => RANK[overallStatus(x)] - RANK[overallStatus(y)] || x.name.localeCompare(y.name, 'en', { numeric: true }));
-        const parts = overalls
-            .map(o => ({ o, g: ms.filter(m => overallStatus(m) === o) }))
-            .filter(x => x.g.length)
-            .map(x => `${OVERALL_SYMBOL[x.o]} ${x.g.map(m => link(m)).join(', ')}`);
-        return parts.length ? `- **${s}**: ${parts.join(' · ')}` : '';
-    }).filter(Boolean);
-    return [
-        `**${counts}.** ${legend}.`,
-        '',
-        ...lines,
-        '',
-        'Per-capability status, versions, dates and evidence: [docs/hardware.md](docs/hardware.md), or the model page on the website.'
-    ].join('\n');
 }
 
 const lan = (m: Model) => (m.lan ? m.lan.maxMbit.map(v => (v === null ? '?' : v >= 1000 ? `${v / 1000}G` : `${v}M`)).join(' ') : 'unknown');
@@ -139,24 +111,8 @@ function registryJson(): string {
 }
 
 const RENDER: Record<Exclude<(typeof DOC_FILES)[number], typeof REGISTRY_JSON | typeof CA_XML>, () => string> = {
-    'README.md': compact,
     'docs/hardware.md': () => [summary(), '', '### Details per model', '', detail(), '', '### Live demo', '', demoLinks()].join('\n')
 };
-
-/** Round avatar linked to the GitHub profile. GitHub strips CSS, so the circle comes from wsrv.nl (no title: no hover tooltip). */
-function avatar(login: string, size: number): string {
-    const src = `https://wsrv.nl/?url=github.com/${login}.png&w=${size * 2}&h=${size * 2}&fit=cover&mask=circle`;
-    return `<a href="https://github.com/${login}"><img src="${src}" width="${size}" height="${size}" alt="${login}"></a>`;
-}
-
-function testers(): string {
-    const [a, b] = MAINTAINERS.map(m => `${avatar(m.login, 24)} [${m.name}](https://github.com/${m.login})`);
-    const grid = TESTERS.map(t => avatar(t.login, 48)).join('\n');
-    const named = TESTERS.map(t => `[${t.login}](https://github.com/${t.login}) (${t.did})`);
-    const last = named.length - 1;
-    const list = last > 0 ? `${named.slice(0, last).join(', ')} and ${named[last]}` : named.join('');
-    return `Maintained by ${a} and ${b}.\n\n${grid}\n\nThanks to ${list} for testing, translating and research. And on the Unraid forum: ${FORUM_TESTERS.join(', ')}.`;
-}
 
 function splice(text: string, body: string, name = 'models', source = 'web/models/'): string {
     const start = `<!-- ${name}:start -->`;
@@ -165,24 +121,6 @@ function splice(text: string, body: string, name = 'models', source = 'web/model
     const b = text.indexOf(end);
     if (a < 0 || b < a) throw new Error(`markers ${start} / ${end} missing`);
     return `${text.slice(0, a + start.length)}\n${note(source)}\n\n${body}\n\n${text.slice(b)}`;
-}
-
-/** Facts inside a line of prose (docs/site/facts.ts): <!-- facts:NAME:start -->value<!-- facts:NAME:end -->, no note and no line breaks. */
-const INLINE_FACTS: Record<string, string> = {
-    kernel: `${NO_KERNEL_MODULE}.`,
-    languages: `**${LANGUAGES}**`,
-    'unraid-badge': `\n[![Unraid](https://img.shields.io/badge/Unraid-${shieldsText(UNRAID_PLUS)}-f15a2c)](docs/unraid.md)`,
-    'unraid-min': `Unraid ${UNRAID_PLUS}`
-};
-
-function inlineFacts(text: string): string {
-    return Object.entries(INLINE_FACTS).reduce((out, [name, value]) => {
-        const start = `<!-- facts:${name}:start -->`;
-        const a = out.indexOf(start);
-        const b = out.indexOf(`<!-- facts:${name}:end -->`);
-        if (a < 0 || b < a) throw new Error(`README.md: markers facts:${name} missing`);
-        return out.slice(0, a + start.length) + value + out.slice(b);
-    }, text);
 }
 
 /** The CA overview sits between XML comment markers on their own lines (xmllint keeps the layout). */
@@ -284,10 +222,7 @@ const errors: string[] = [];
 for (const [file, render] of Object.entries(RENDER)) {
     const path = join(root, file);
     const current = readFileSync(path, 'utf8');
-    const next = format(
-        file,
-        file === 'README.md' ? inlineFacts(splice(splice(current, render()), testers(), 'testers', 'docs/tools/testers.ts')) : splice(current, render())
-    );
+    const next = format(file, splice(current, render()));
     if (next === current) continue;
     if (check) errors.push(`${file}: generated block is out of date (run just docs)`);
     else {
@@ -317,16 +252,6 @@ for (const [file, render] of Object.entries(RENDER)) {
     }
 }
 
-// README: model names and statuses come only from the generated blocks, so adding or verifying a model never needs a hand edit.
-{
-    const readme = readFileSync(join(root, 'README.md'), 'utf8').replace(/<!-- (\w+):start -->[\s\S]*?<!-- \1:end -->/g, '');
-    const names = models.map(m => m.name).sort((a, b) => b.length - a.length);
-    for (const n of names)
-        if (readme.includes(n)) errors.push(`README.md: model name "${n}" outside the generated blocks (the list is generated; link docs/hardware.md instead)`);
-    const family = readme.match(/\b(?:i?DXP?|DH)\d{3,4}\w*/g);
-    if (family) errors.push(`README.md: model name ${[...new Set(family)].join(', ')} outside the generated blocks`);
-}
-
 // Facts that docs/site/facts.ts derives are not typed in prose (docs/tools/facts-lint.ts).
 {
     const linted = ['README.md', ...markdownFiles().filter(f => f.startsWith('docs/')), 'docs/site/content.ts', 'docs/site/build.ts', CA_XML];
@@ -347,7 +272,7 @@ for (const [file, render] of Object.entries(RENDER)) {
         ...lintCredits(
             read('web/models', '.ts'),
             [...fragments, one('CHANGELOG.md')],
-            [...fragments, one('README.md'), ...read('docs/site', '.ts')],
+            [...fragments, ...read('docs/site', '.ts')],
             [...TESTERS.map(t => t.login), ...MAINTAINERS.map(m => m.login)]
         )
     );

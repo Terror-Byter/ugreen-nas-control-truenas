@@ -5,3 +5,4 @@ docs/led.md | Unraid 7.3 | iDX6011 owner's I801 bus recovery on 7.3.4, not the m
 docs/competition.md | Unraid 7.3 | other projects broke on 7.3.x kernels
 docs/decisions.md | Unraid 7.3 | kernel modules broke on 7.3.x
 docs/unraid.md | Unraid 7.2 | CSS fact about the 7.2 tile layout, not the minimum
+README.md | 25.10.8 | tested TrueNAS SCALE release, not the Unraid plugin version
