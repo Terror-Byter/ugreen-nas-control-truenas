@@ -7,8 +7,8 @@ plugin/ugreen-nas-control.plg linguist-generated=true
 docs/hardware.md linguist-generated=true
 # Its <Overview> is rendered from docs/site/facts.ts by gen-docs.ts; Community Applications reads the file from main, `just docs-check` keeps it current.
 plugins/ugreen-nas-control.xml linguist-generated=true
-# Release history, written by plugin/tools/changes.ts at release.
-CHANGELOG.md linguist-generated=true
+# Original Unraid release history kept as a reference for shared tooling.
+plugin/UPSTREAM-CHANGELOG.md linguist-generated=true
 # Recorded UI test snapshot, rewritten by `just e2e --update`.
 web/tools/e2e/golden.json linguist-generated=true
 # Replies of the real api.php / led/api.php to the case table, re-recorded by `bun web/tools/api-oracle/oracle.ts --update`.

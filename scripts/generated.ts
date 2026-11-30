@@ -34,7 +34,7 @@ export const DOC_FILES = ['docs/hardware.md', REGISTRY_JSON, CA_XML] as const;
 export const TEMPLATE_FILES = ['.github/ISSUE_TEMPLATE/model-report.yml', '.github/ISSUE_TEMPLATE/bug.yml'] as const;
 
 /** Written by the release tooling (plugin/tools/changes.ts, plugin/tools/plg.ts). Tracked: installed systems read the plg from main. */
-export const RELEASE_FILES = ['CHANGELOG.md', 'plugin/ugreen-nas-control.plg'] as const;
+export const RELEASE_FILES = ['plugin/UPSTREAM-CHANGELOG.md', 'plugin/ugreen-nas-control.plg'] as const;
 
 /** The site demo (web/tools/demo.ts): built here, copied into the site build. Gitignored. */
 export const DEMO_DIR = '.build/demo';

@@ -47,9 +47,9 @@ if (import.meta.main) {
     const [version, target] = process.argv.slice(2);
     const repository = process.env.GITHUB_REPOSITORY;
     if (!version || !target || !repository) throw new Error('Usage: release-notes.ts <version> <target>; GITHUB_REPOSITORY is required');
-    const changelog = await Bun.file('CHANGELOG.md').text();
+    const changelog = await Bun.file('plugin/UPSTREAM-CHANGELOG.md').text();
     const releases = parseChangelog(changelog);
-    if (releases[0]?.version !== version || !releases[1]) throw new Error('Expected the folded release and its predecessor in CHANGELOG.md');
+    if (releases[0]?.version !== version || !releases[1]) throw new Error('Expected the folded release and its predecessor in plugin/UPSTREAM-CHANGELOG.md');
     const base = `v${releases[1].version}`;
     const log = await $`git log --no-merges --format=%aN%x00%aE%x00%B%x1e ${`${base}..${target}`} --`.quiet().text();
     process.stdout.write(releaseNotes(version, changelog, log, repository));

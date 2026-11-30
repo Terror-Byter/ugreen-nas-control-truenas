@@ -26,7 +26,7 @@ export interface Check {
     status: Evidence;
     /** Who checked: "maintainer (tower)", "miskcoo", "users". */
     by?: string;
-    /** Plugin release the check was done on (a heading of CHANGELOG.md); older than three releases = stale, re-test. */
+    /** Plugin release the check was done on (a heading of plugin/UPSTREAM-CHANGELOG.md); older than three releases = stale, re-test. */
     version?: string;
     /** YYYY-MM-DD. */
     date?: string;

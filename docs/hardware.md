@@ -6,14 +6,14 @@ What the plugin does per UGREEN model. The tables between the markers are genera
 
 Every model has five capabilities that are checked on their own: **LEDs**, **Fan control**, **Case view**, **Sensors** (temperatures and the dashboard tile) and **Front panel** (power and reset button, beeper; [panel.md](panel.md)). Each one has a record in `web/models/<id>.ts` under `verified`. The front panel is a read-only extra and does not count towards a model's overall state:
 
-| Field     | Meaning                                                            |
-| --------- | ------------------------------------------------------------------ |
-| `status`  | `verified`, `community`, `partial`, `expected` or `unsupported`    |
-| `by`      | Who checked: `maintainer (tower)`, `miskcoo`, `users`              |
-| `version` | The plugin release it was checked on (a heading of `CHANGELOG.md`) |
-| `date`    | `YYYY-MM-DD`                                                       |
-| `ref`     | Issue, PR or forum post with the evidence                          |
-| `note`    | What exactly was seen, or what is still open                       |
+| Field     | Meaning                                                                            |
+| --------- | ---------------------------------------------------------------------------------- |
+| `status`  | `verified`, `community`, `partial`, `expected` or `unsupported`                    |
+| `by`      | Who checked: `maintainer (tower)`, `miskcoo`, `users`                              |
+| `version` | The plugin release it was checked on (a heading of `plugin/UPSTREAM-CHANGELOG.md`) |
+| `date`    | `YYYY-MM-DD`                                                                       |
+| `ref`     | Issue, PR or forum post with the evidence                                          |
+| `note`    | What exactly was seen, or what is still open                                       |
 
 | State       | Meaning                                                                                 | Needs                                 |
 | ----------- | --------------------------------------------------------------------------------------- | ------------------------------------- |

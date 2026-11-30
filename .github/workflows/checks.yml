@@ -414,8 +414,8 @@ jobs:
             release/*) echo "Release branch: guard skipped."; exit 0 ;;
           esac
           if [ "$HEAD_REF" = main ] && [ "$SAME_REPO" = true ]; then echo "Back-merge from main: guard skipped."; exit 0; fi
-          if printf '%s\n' "$files" | grep -Eq '^[a-z_]+ (plugin/ugreen-nas-control\.plg|CHANGELOG\.md)$'; then
-            echo "::error::plugin/ugreen-nas-control.plg and CHANGELOG.md are only changed by the release workflow (branch release/X.Y.Z). Remove them from this PR and add a fragment .changes/<slug>.md instead."
+          if printf '%s\n' "$files" | grep -Eq '^[a-z_]+ (plugin/ugreen-nas-control\.plg|plugin/UPSTREAM-CHANGELOG\.md)$'; then
+            echo "::error::plugin/ugreen-nas-control.plg and plugin/UPSTREAM-CHANGELOG.md are only changed by the release workflow (branch release/X.Y.Z). Remove them from this PR and add a fragment .changes/<slug>.md instead."
             fail=1
           fi
           case ",${LABELS}," in

@@ -43,7 +43,7 @@ export interface ApiRequest {
 
 export interface HarnessOptions {
     port?: number | undefined;
-    /** Plugin version shown on the About page and in model reports; default: newest CHANGELOG.md heading. */
+    /** Plugin version shown on the About page and in model reports; default: newest plugin/UPSTREAM-CHANGELOG.md heading. */
     version?: string | undefined;
     js?: 'new' | 'old' | undefined;
     oldRef?: string | undefined;
@@ -152,11 +152,11 @@ export async function startHarness(modelId: string, opts: HarnessOptions = {}): 
     writeFileSync(join(boot, 'leds.cfg'), '');
 
     writeFileSync(join(fsRoot, 'var/local/emhttp/var.ini'), 'csrf_token="fake"\nmdState="STARTED"\n');
-    // Latest released version = newest CHANGELOG.md heading (the tracked .plg is only rendered at release); other streams are marked.
+    // Latest released version = newest plugin/UPSTREAM-CHANGELOG.md heading (the tracked .plg is only rendered at release); other streams are marked.
     const stream = process.env.SITE_STREAM ?? 'main';
     const version =
         opts.version ??
-        `${/^## (\d+\.\d+(?:\.\d+)?)\s*$/m.exec(readFileSync(join(root, 'CHANGELOG.md'), 'utf8'))?.[1] ?? 'dev'}${stream === 'main' ? '' : `+${stream}`}`;
+        `${/^## (\d+\.\d+(?:\.\d+)?)\s*$/m.exec(readFileSync(join(root, 'plugin/UPSTREAM-CHANGELOG.md'), 'utf8'))?.[1] ?? 'dev'}${stream === 'main' ? '' : `+${stream}`}`;
     writeFileSync(join(fsRoot, 'boot/config/plugins/ugreen-nas-control.plg'), `<!ENTITY version "${version}">\n`);
 
     const cfg = { ui_theme: 'dark', ui_lang: 'en' };

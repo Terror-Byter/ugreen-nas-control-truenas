@@ -4,7 +4,7 @@ An unofficial TrueNAS SCALE port of [UGREEN NAS Control](https://github.com/ugre
 
 **Status: tested development build.** The port is running on a physical test NAS. This branch contains the TrueNAS source and installer tooling; no public installable package has been released yet. **Do not use the upstream Unraid installer on TrueNAS.**
 
-[Verified hardware](#verified-hardware) · [Features](#features) · [Downloads and feedback](#downloads-and-feedback) · [Credits](#credits)
+[Verified hardware](#verified-hardware) · [Features](#features) · [TrueNAS changelog](CHANGELOG.md) · [Downloads and feedback](#downloads-and-feedback) · [Credits](#credits)
 
 ## Verified hardware
 

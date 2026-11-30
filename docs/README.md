@@ -5,6 +5,7 @@
 - [README.md: features and verified hardware](../README.md)
 - [TrueNAS development and testing](../truenas/README.md)
 - [Terminal installer and rollback tooling](../truenas/release/README.md)
+- [TrueNAS changelog](../CHANGELOG.md)
 - [Contributing to the port](../.github/CONTRIBUTING.md)
 
 ## Upstream reference
@@ -47,6 +48,6 @@ The remaining documents describe the original Unraid project or shared hardware 
 
 - [docs/third-party.md](third-party.md) — Credits, licences, UGREEN's open-source drivers as hardware source, where borrowed facts come from, the MIT notice.
 - [docs/competition.md](competition.md) — How other community projects compare.
-- [CHANGELOG.md](../CHANGELOG.md) — What changed in each release (generated).
+- [Original Unraid changelog](https://github.com/ugreen-nas-control/ugreen-nas-control/blob/main/CHANGELOG.md) — Upstream releases, separate from the port.
 - [.github/SECURITY.md](../.github/SECURITY.md) — How to report a vulnerability.
 - [.github/CODE_OF_CONDUCT.md](../.github/CODE_OF_CONDUCT.md) — Community standards.

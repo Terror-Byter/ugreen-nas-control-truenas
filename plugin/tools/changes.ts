@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// Changelog fragments: one .changes/<slug>.md per PR, folded into CHANGELOG.md at release.
+// Changelog fragments: one .changes/<slug>.md per PR, folded into plugin/UPSTREAM-CHANGELOG.md at release.
 //   bun plugin/tools/changes.ts check
 //   bun plugin/tools/changes.ts release --version 5.0.1   (scheme: plugin/tools/version.ts)
 import { existsSync, readdirSync, readFileSync, unlinkSync } from 'node:fs';
@@ -12,7 +12,7 @@ export type ChangeType = (typeof TYPES)[number];
 export const VERSION_RE = BASE_RE;
 
 const CHANGES_DIR = join(ROOT, '.changes');
-const CHANGELOG = join(ROOT, 'CHANGELOG.md');
+const CHANGELOG = join(ROOT, 'plugin/UPSTREAM-CHANGELOG.md');
 const SLUG_RE = /^[a-z0-9][a-z0-9-]*\.md$/;
 const HEADER = `# Changelog
 
@@ -85,11 +85,11 @@ async function check(): Promise<number> {
         const log = parseChangelog(await Bun.file(CHANGELOG).text());
         const seen = new Set<string>();
         for (const r of log) {
-            if (!/^\d+\.\d+(\.\d+)*$/.test(r.version)) errors.push(`CHANGELOG.md: bad version "${r.version}"`);
-            if (seen.has(r.version)) errors.push(`CHANGELOG.md: ${r.version} twice`);
+            if (!/^\d+\.\d+(\.\d+)*$/.test(r.version)) errors.push(`plugin/UPSTREAM-CHANGELOG.md: bad version "${r.version}"`);
+            if (seen.has(r.version)) errors.push(`plugin/UPSTREAM-CHANGELOG.md: ${r.version} twice`);
             seen.add(r.version);
         }
-    } else errors.push('CHANGELOG.md missing');
+    } else errors.push('plugin/UPSTREAM-CHANGELOG.md missing');
     for (const e of errors) console.error(e);
     if (!errors.length) console.log(`changes ok (${fragments.length} pending fragment${fragments.length === 1 ? '' : 's'})`);
     return errors.length ? 1 : 0;
@@ -112,7 +112,7 @@ async function release(version: string | undefined): Promise<number> {
     const src = await Bun.file(CHANGELOG).text();
     const log = parseChangelog(src);
     if (log.some(r => r.version === version)) {
-        console.error(`CHANGELOG.md already has ${version}`);
+        console.error(`plugin/UPSTREAM-CHANGELOG.md already has ${version}`);
         return 1;
     }
     const problem = releaseProblem(log[0]?.version, version, fragments.map(f => f.type));
@@ -127,7 +127,7 @@ async function release(version: string | undefined): Promise<number> {
     const next = i < 0 ? `${src.trimEnd()}\n\n${section}` : src.slice(0, i) + section + src.slice(i);
     await Bun.write(CHANGELOG, next);
     for (const f of fragments) unlinkSync(join(ROOT, f.file));
-    console.log(`CHANGELOG.md: ${version} with ${fragments.length} entries; fragments removed`);
+    console.log(`plugin/UPSTREAM-CHANGELOG.md: ${version} with ${fragments.length} entries; fragments removed`);
     return 0;
 }
 

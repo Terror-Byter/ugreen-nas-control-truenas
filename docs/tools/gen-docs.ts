@@ -271,7 +271,7 @@ for (const [file, render] of Object.entries(RENDER)) {
     errors.push(
         ...lintCredits(
             read('web/models', '.ts'),
-            [...fragments, one('CHANGELOG.md')],
+            [...fragments, one('plugin/UPSTREAM-CHANGELOG.md')],
             [...fragments, ...read('docs/site', '.ts')],
             [...TESTERS.map(t => t.login), ...MAINTAINERS.map(m => m.login)]
         )

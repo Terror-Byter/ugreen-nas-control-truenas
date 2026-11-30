@@ -50,7 +50,7 @@ export const localVersion = (base: string, stamp: string) => {
     return `${x}.${y}.${z}.t${stamp}`;
 };
 
-/** Why `version` may not follow `newest` in CHANGELOG.md, or null. */
+/** Why `version` may not follow `newest` in plugin/UPSTREAM-CHANGELOG.md, or null. */
 export function releaseProblem(newest: string | undefined, version: string, fragments: FragmentType[]): string | null {
     if (!STABLE_RE.test(version)) return `${version}: stable versions are X.Y.Z with one digit each, all three parts written (Unraid compares plugin versions as text)`;
     if (!newest) return null;

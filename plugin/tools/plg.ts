@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// Packs the plugin and renders the .plg from plugin/ugreen-nas-control.plg.tmpl + plugin/files.txt + CHANGELOG.md.
+// Packs the plugin and renders the .plg from plugin/ugreen-nas-control.plg.tmpl + plugin/files.txt + plugin/UPSTREAM-CHANGELOG.md.
 //   bun plugin/tools/plg.ts pack   [--version X.Y.Z] [--next --run N] [--out .build/dist] [--binary-dir .build/bin] [--binary name=path]
 //   bun plugin/tools/plg.ts render [--version X.Y.Z] [--next --run N] [--out .build/dist] [--archive path] [--changes 20]
 //   bun plugin/tools/plg.ts check  [--binary-dir .build/bin]
@@ -52,8 +52,8 @@ const hex = (alg: 'sha256' | 'md5', data: Uint8Array) => new Bun.CryptoHasher(al
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 async function latestStable(): Promise<string> {
-    const log = parseChangelog(await Bun.file(join(ROOT, 'CHANGELOG.md')).text());
-    if (!log.length) throw new Error('CHANGELOG.md has no release');
+    const log = parseChangelog(await Bun.file(join(ROOT, 'plugin/UPSTREAM-CHANGELOG.md')).text());
+    if (!log.length) throw new Error('plugin/UPSTREAM-CHANGELOG.md has no release');
     return log[0].version;
 }
 
@@ -70,7 +70,7 @@ interface Opts {
 }
 
 async function changesBlock(o: Opts, base: string, n: number): Promise<string> {
-    const log = parseChangelog(await Bun.file(join(ROOT, 'CHANGELOG.md')).text());
+    const log = parseChangelog(await Bun.file(join(ROOT, 'plugin/UPSTREAM-CHANGELOG.md')).text());
     const from = log.findIndex(r => r.version === base);
     const releases = (from >= 0 ? log.slice(from) : log).slice(0, n);
     const parts: string[] = [];

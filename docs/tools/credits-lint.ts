@@ -46,7 +46,7 @@ function bareMentions(file: string, text: string): { mention: string; line: numb
 }
 
 /**
- * models: web/models/*.ts, credits: .changes/*.md + CHANGELOG.md, prose: .changes/*.md, README.md, docs/site/*.ts.
+ * models: web/models/*.ts, credits: .changes/*.md + plugin/UPSTREAM-CHANGELOG.md, prose: .changes/*.md, README.md, docs/site/*.ts.
  * known: logins in TESTERS and MAINTAINERS.
  */
 export function lintCredits(models: Source[], credits: Source[], prose: Source[], known: string[]): string[] {
