@@ -1,4 +1,8 @@
-# TrueNAS monitoring development build
+# TrueNAS port development
+
+See the [project README](../README.md) and [TrueNAS changelog](../CHANGELOG.md) for supported hardware and current release status. For terminal installation and recovery tooling, see the [release guide](release/README.md).
+
+The monitoring-only examples below are development tools, not the full application install.
 
 First target: UGREEN DXP4800 GT on TrueNAS 25.10.8. The monitor reuses upstream's case front, styles, icon and translations. The four chassis positions show occupancy from the optional native inventory publisher. A dash marks a bay whose inventory is unavailable. With the optional native panel sampler, the diagram paints the six controller-reported LED colours and brightness levels. Updates are snapshots every five seconds. Temperature channels include k10temp, the amdgpu edge sensor, and Ethernet PHY and MAC sensors. Fan readings, when exposed by a selected hwmon driver, retain their kernel labels. Missing readings use a dash. A failed poll clears the previous sample.
 
@@ -95,7 +99,6 @@ The native sampler publishes firmware-curve selection for each fan and the IT557
 For a one-shot inspection of firmware fan-curve selection and the watchdog enable flag, use a build of `gt-tach --inspect` on the GT. This diagnostic takes the same ownership checks and locks as the tachometer reader. It does not feed or change the watchdog.
 
 **Watchdog recovery on the DXP4800 GT:** The Overview card reports the running embedded-controller timer, not the saved BIOS setting. The fan service disarms an active timer it was feeding when it stops normally, so an unattended timer does not reset the NAS. Restarting the service or dashboard does not re-arm it. If the watchdog is enabled in firmware, use an orderly reboot from TrueNAS during a maintenance window and check the Overview card again after fresh readings arrive. If it still says Not armed, record the firmware version and status for the port maintainers; do not assume it is protecting the machine. The port does not expose a live re-arm command. Do not use a generic Linux watchdog device as a substitute: it can control a different timer and opening it can start a countdown.
-
 
 The bounded `native/test-power-led.py` test uses the upstream native LED CLI to lower a steady power indicator's brightness and restore the initial value in a finally block. On the test GT the write was acknowledged but readback stayed at 180 instead of 90. The original power state was verified afterward. An isolated alternate-checksum test likewise returned an acknowledgement with unchanged brightness. Active controls are pending confirmation of the effective write protocol and controller ownership.
 
@@ -229,7 +232,6 @@ TrueNAS has no generic plugin-alert creation API. `native/host-integration.py` c
 ### Release installation and recovery
 
 The [release workflow](release/README.md) provides verified packages, read-only plans, fresh custom-app installation, task discovery, upgrades, automatic recovery and explicit rollback. It preserves settings and TLS/access files, rejects stale plans and records interrupted transactions. See that guide for supported versions, bootstrap compatibility, retained artifacts and remaining distribution/migration work.
-
 
 ### Saved profiles, boot recovery, and removing host integration
 

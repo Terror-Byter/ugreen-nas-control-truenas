@@ -1,5 +1,7 @@
 # FAQ
 
+> **Upstream Unraid reference.** For the TrueNAS port, start with the [port README](../README.md) and [TrueNAS release guide](../truenas/release/README.md).
+
 ## What does it do
 
 Feature list: [README](https://github.com/ugreen-nas-control/ugreen-nas-control#what-it-does). Fan safety rules: [fan.md](fan.md#safety-logic). Supported languages: [translations.md](translations.md).

@@ -1,5 +1,7 @@
 # Releasing
 
+> **Upstream Unraid reference.** For the TrueNAS port, start with the [port README](../README.md) and [TrueNAS release guide](../truenas/release/README.md).
+
 For maintainers. Contributors only need [CONTRIBUTING.md](../.github/CONTRIBUTING.md).
 
 ## Branches

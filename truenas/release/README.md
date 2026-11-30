@@ -2,7 +2,15 @@
 
 The standard-library Python tools support the validated DXP4800 GT on TrueNAS 25.10. They preserve native settings, advanced profile fields, credentials, TLS files, app configuration and existing startup-task enable flags. Other models/OS versions require compatibility validation before this installer accepts them. No repository checkout or language toolchain is needed on the NAS.
 
-## Build and transfer
+## Release status
+
+**Source is public; no installable TrueNAS package has been published.** The intended first-install path is the standalone terminal installer, not the TrueNAS Apps catalog or the upstream Unraid plugin.
+
+The release-bundle entry point is [`install.sh`](install.sh). It verifies the bundle, previews the host changes, and asks the operator to choose the `Admin` password before activation. Read the command options with `sh truenas/release/install.sh --help` from this checkout. Install only from a complete, verified bundle, not from the script on its own. The terminal wrapper has been tested offline; its complete first-install flow has not yet been verified on physical hardware. Stock-white startup lights and the native reboot and rollback behavior were tested separately on the DXP4800 GT.
+
+The remaining sections document advanced build, packaging, and recovery procedures for developers and operators. They are not a public download or a first-install quickstart.
+
+## Advanced: build and transfer
 
 Build the native binaries with `truenas/Tachometer.Dockerfile` and the web image with `truenas/Dockerfile`, both for Linux/amd64. Run the repository checks and HTTPS smoke tests before packaging. Give the web image an immutable release tag, then export it:
 
@@ -17,7 +25,7 @@ The packer prints the package SHA-256 and the image **configuration** ID. It der
 
 A first install with no existing NAS Control app, host tasks, or settings starts the GT’s stock-style LED Status mode: steady white power, white LAN and populated drive activity, and amber status warnings where supported. There is no decorative effect. The installer checks for a competing LED service before enabling this mode and requires a fresh readback of the steady white power light before reporting success. A reinstall or upgrade preserves a saved LED profile and its enable setting.
 
-Transfer `release.tar.gz`, `image.tar.gz` and the reviewed `manager.py` to the NAS. Keep the printed package SHA-256 separately. These hashes detect tampering or corruption; they do not establish publisher identity. Signed distribution remains future work. Load the image with `sudo docker load -i image.tar.gz` before planning; the manager checks the loaded image's exact ID and architecture. Retain the previous images and native release directories for rollback.
+Transfer `release.tar.gz`, `image.tar.gz` and the reviewed `manager.py` to the NAS. Keep the printed package SHA-256 separately. These hashes detect tampering or corruption; they do not establish publisher identity. Signed-distribution tooling is documented below; no public signed bundle has been published. Load the image with `sudo docker load -i image.tar.gz` before planning; the manager checks the loaded image's exact ID and architecture. Retain the previous images and native release directories for rollback.
 
 ## Plan and apply on the NAS
 
@@ -52,7 +60,7 @@ sudo python3 -I -B manager.py rollback /mnt/services/ugreen-native/deployments/T
 
 A failed activation attempts recovery automatically and reports failure even when recovery succeeds. Explicit rollback also handles interrupted `applying`/`rolling-back` transactions. It restores the prior app and boot commands, reactivates the previous native release, and verifies its health. Current settings remain intact. Resolve pending or failed-recovery transactions before applying another release; `status` lists their phases. A disk-full error does not prevent an automatic runtime restoration attempt, although the journal may remain pending until space is available and explicit recovery is completed.
 
-Do not delete old native directories, transaction records or Docker images before deciding rollback is no longer needed. Signed publication, future semantic settings conversions, arbitrary app-layout migration and destructive data erasure are not implemented. Reference-aware staged-release cleanup and settings transfer are described below. Active hardware-control upgrade/restore should be validated with access to the physical hardware.
+Do not delete old native directories, transaction records or Docker images before deciding rollback is no longer needed. Future semantic settings conversions, arbitrary app-layout migration and destructive data erasure are not implemented. Reference-aware staged-release cleanup and settings transfer are described below. Active hardware-control upgrade/restore should be validated with access to the physical hardware.
 
 ## Preparing a new HTTPS installation
 
@@ -269,11 +277,9 @@ The token is sent only over HTTPS to the initial host and port. Authenticated re
 
 HTTP authentication errors report only the status code, not server response bodies, reason strings or credentials. Missing/wrong tokens do not stage a release or advance acceptance state. Use `--ca` for an explicitly trusted private CA. The client does not refresh OAuth tokens, support Basic authentication, provision accounts or configure a public server. Choose a private host/reverse proxy that accepts bearer authentication without cross-origin redirects; decide token issuance, minimum privileges, expiry, rotation and revocation before production use. Avoid logging Authorization headers at the server. Rotate/revoke test credentials after validation.
 
-
 ### LED compatibility tests
 
-From `backend/`, run `go test ./internal/led/parity` for the original Unraid shell goldens and `go test -tags truenas ./internal/led/chip ./internal/led/ledctl` for the TrueNAS LED implementation. The parity harness builds a separate Unraid-reference executable even when the outer test runner has the TrueNAS build tag; these goldens are not evidence of actual TrueNAS LED or fan behavior. The TrueNAS release manager and host-service tests use offline fixtures; real first-install panel behavior still requires hardware observation.
-
+From `backend/`, run `go test ./internal/led/parity` for the original Unraid shell goldens and `go test -tags truenas ./internal/led/chip ./internal/led/ledctl` for the TrueNAS LED implementation. The parity harness builds a separate Unraid-reference executable even when the outer test runner has the TrueNAS build tag; these goldens are not evidence of actual TrueNAS LED or fan behavior. The automated release-manager and host-service suites use offline fixtures. Stock-white panel behavior was also observed on the tested GT; the end-to-end terminal wrapper still requires a hardware run.
 
 ### TrueNAS Application Info
 

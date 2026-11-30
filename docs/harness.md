@@ -1,5 +1,7 @@
 # Harness and screenshots
 
+> **Upstream Unraid reference.** For the TrueNAS port, start with the [port README](../README.md) and [TrueNAS release guide](../truenas/release/README.md).
+
 A fake Unraid around the real plugin files, for looking at the UI, the end-to-end test and the screenshots. No hardware, no Docker; nothing outside a temp dir is written.
 
 ## Harness

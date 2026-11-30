@@ -1,5 +1,7 @@
 # Unraid compatibility
 
+> **Upstream Unraid reference.** For the TrueNAS port, start with the [port README](../README.md) and [TrueNAS release guide](../truenas/release/README.md).
+
 "(unverified)" marks anything not read in an official source or in our code. Update the release table and [What we declare](#what-we-declare) for every Unraid release ([checklist](#release-checklist-per-unraid-release)). Unraid 8: [unraid-8.md](unraid-8.md).
 
 ## Supported versions

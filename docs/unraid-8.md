@@ -1,5 +1,7 @@
 # Unraid 8
 
+> **Upstream Unraid reference.** For the TrueNAS port, start with the [port README](../README.md) and [TrueNAS release guide](../truenas/release/README.md).
+
 Preparation for Unraid 8, whose plugin system is not public yet. Only claims read in an official source are stated as facts; "(unverified)" marks the rest. Supported 7.x releases: [unraid.md](unraid.md).
 
 ## What is known
