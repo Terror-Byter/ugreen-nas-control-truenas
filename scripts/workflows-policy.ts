@@ -16,15 +16,15 @@ type Obj = Record<string, any>;
 const INLINE_EVENT_TEXT = /github\.event\.pull_request\.head\.|github\.event\.[\w.]*\.(body|title)\b/;
 
 /** True when `cond` is the guard alone or the guard as the leftmost operand of a top-level `&&` (no `||` outside parentheses after it, no negation). */
-export function guarded(cond: unknown): boolean {
+export function guarded(cond: unknown, guard = GUARD): boolean {
     let s = String(cond ?? '').trim();
     const m = /^\$\{\{([\s\S]*)\}\}$/.exec(s);
     if (m) s = m[1].trim();
-    if (s === GUARD) return true;
-    if (!s.startsWith(`${GUARD} &&`)) return false;
+    if (s === guard) return true;
+    if (!s.startsWith(`${guard} &&`)) return false;
     let depth = 0;
     let quote = '';
-    for (const c of s.slice(GUARD.length)) {
+    for (const c of s.slice(guard.length)) {
         if (quote) quote = c === quote ? '' : quote;
         else if (c === "'") quote = c;
         else if (c === '(') depth++;
@@ -45,10 +45,11 @@ export function lint(file: string, text: string, doc: Obj = Bun.YAML.parse(text)
     }
 
     if (!FORK_WORKFLOWS.has(file)) {
+        const guard = file === 'publish-beta-1.yml' ? "github.repository == 'Terror-Byter/ugreen-nas-control-truenas'" : GUARD;
         for (const [name, job] of Object.entries<Obj>(jobs)) {
-            if (!guarded(job?.if)) {
+            if (!guarded(job?.if, guard)) {
                 out.push(
-                    `${file}: job ${name}: no repository guard (add \`if: \${{ ${GUARD} }}\`, combined with \`&&\` if it has an \`if:\`; forks skip the job)`
+                    `${file}: job ${name}: no repository guard (add \`if: \${{ ${guard} }}\`, combined with \`&&\` if it has an \`if:\`; forks skip the job)`
                 );
             }
         }

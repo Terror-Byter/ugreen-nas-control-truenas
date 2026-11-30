@@ -1,0 +1,98 @@
+name: Publish the first TrueNAS beta asset
+on:
+  push:
+    branches: [truenas-port]
+    paths: [.github/workflows/publish-beta-1.yml]
+
+permissions: {}
+
+concurrency:
+  group: publish-truenas-beta-1
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'Terror-Byter/ugreen-nas-control-truenas'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    env:
+      TAG: v2026.11.30-beta.1
+      VERSION: 2026.11.30-beta.1
+      SOURCE: a80a99b63d746ebccb7b807bd678d411907a7f19
+      IMAGE: ugreen-nas-control-truenas:2026.11.30-beta.1
+      BUNDLE: UGREEN-NAS-Control-TrueNAS-2026.11.30-beta.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Build the tagged source and run the amd64 dashboard smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse "$TAG^{commit}")" = "$SOURCE"
+          mkdir -p "$RUNNER_TEMP/beta-source" "$RUNNER_TEMP/beta-native"
+          git archive "$SOURCE" | tar -xf - -C "$RUNNER_TEMP/beta-source"
+          (
+            cd "$RUNNER_TEMP/beta-source"
+            docker buildx build --platform linux/amd64 --output "type=local,dest=$RUNNER_TEMP/beta-native" -f truenas/Tachometer.Dockerfile backend
+            docker buildx build --platform linux/amd64 --provenance=false --sbom=false --load -t "$IMAGE" -f truenas/Dockerfile .
+            if ! command -v htpasswd >/dev/null; then sudo apt-get update && sudo apt-get install -y apache2-utils; fi
+            sed 's/engine=(docker --context orbstack)/engine=(docker)/' truenas/tests/https-smoke.sh > "$RUNNER_TEMP/test-beta-https.sh"
+            bash "$RUNNER_TEMP/test-beta-https.sh" "$IMAGE"
+            for t in terminal_installer releases release_maintenance release_lifecycle; do python3 -B "truenas/tests/$t.py"; done
+          )
+      - name: Assemble and verify the installer bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/$BUNDLE"
+          src="$RUNNER_TEMP/beta-source"
+          install -d -m 0755 "$stage/installer"
+          cp "$src/truenas/release/"{install.sh,terminal.py} "$stage/"
+          cp "$src/truenas/release/"{manager.py,prepare.py} "$stage/installer/"
+          cp "$src/LICENSE" "$stage/LICENSE"
+          cp "$src/docs/third-party.md" "$stage/THIRD-PARTY-NOTICES.md"
+          cp truenas/release/BETA-1.md "$stage/README.md"
+          docker save "$IMAGE" | gzip -n > "$stage/dashboard-image.tar.gz"
+          python3 "$src/truenas/release/pack.py" --native-dir "$RUNNER_TEMP/beta-native" --version "$VERSION" --image "$IMAGE" --image-archive "$stage/dashboard-image.tar.gz" --output "$stage/native-release.tar.gz" > "$RUNNER_TEMP/beta-package.json"
+          python3 - "$stage" <<'PY'
+          import json, runpy, sys
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          tool = runpy.run_path(str(root/'terminal.py'))
+          digest = tool['digest']
+          files = tool['FILES']
+          manifest = root/'INSTALL-MANIFEST.json'
+          manifest.write_text(json.dumps({k:digest(root/k) for k in sorted(files)}, indent=2)+'\n')
+          tool['verify'](root,digest(manifest),protect=lambda _: None)
+          parts = sorted([*files, 'INSTALL-MANIFEST.json', 'LICENSE', 'README.md', 'THIRD-PARTY-NOTICES.md'])
+          (root/'SHA256SUMS').write_text(''.join(f'{digest(root/k)}  {k}\n' for k in parts))
+          PY
+          (cd "$stage" && sha256sum -c SHA256SUMS)
+          tar --owner=0 --group=0 --numeric-owner --mtime=@0 --sort=name -C "$RUNNER_TEMP" -cf - "$BUNDLE" | gzip -n > "$RUNNER_TEMP/$BUNDLE.tar.gz"
+      - name: Attach the verified archive and update its checksums
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          notes="$RUNNER_TEMP/beta-notes.md"
+          name="$BUNDLE.tar.gz"
+          path="$RUNNER_TEMP/$name"
+          view=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isPrerelease,isDraft,assets,body)
+          jq -e '.isPrerelease and (.isDraft|not)' <<<"$view" >/dev/null
+          count=$(jq --arg name "$name" '[.assets[]|select(.name==$name and .state=="uploaded")]|length' <<<"$view")
+          test "$count" = 0
+          jq -r .body <<<"$view" > "$notes"
+          archive_sha=$(sha256sum "$path" | cut -d' ' -f1)
+          manifest_sha=$(sha256sum "$RUNNER_TEMP/$BUNDLE/INSTALL-MANIFEST.json" | cut -d' ' -f1)
+          grep -qF '19582d16e28593054191a685208d55b466adccd79716c7928cd2b3bacff22791' "$notes"
+          grep -qF 'a72caa102655f596a851bdc7f81775cf8a67e61aca072cd234a52694d1ccfccb' "$notes"
+          sed -i -e "s/19582d16e28593054191a685208d55b466adccd79716c7928cd2b3bacff22791/$archive_sha/g" -e "s/a72caa102655f596a851bdc7f81775cf8a67e61aca072cd234a52694d1ccfccb/$manifest_sha/g" "$notes"
+          gh release upload "$TAG" "$path" --clobber -R "$GITHUB_REPOSITORY"
+          remote_sha=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq ".assets[] | select(.name==\"$name\" and .state==\"uploaded\") | .digest")
+          test "$remote_sha" = "sha256:$archive_sha"
+          gh release edit "$TAG" --prerelease --notes-file "$notes" -R "$GITHUB_REPOSITORY"
