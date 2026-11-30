@@ -34,7 +34,7 @@ Feature PRs target `next`; `main` holds releases only. Branch roles: [docs/relea
 ## Rules
 
 - Never edit `plugin/ugreen-nas-control.plg`, `CHANGELOG.md` or a version number. The release workflow writes them; CI rejects PRs that touch them.
-- Credit reporters and testers in the fragment as `[login](https://github.com/login)`, never `@login` (it notifies them), and add them to `docs/tools/testers.ts`; `just docs-check` enforces it.
+- Follow the [contributor-credit rules](#contributor-credit), including fragment acknowledgements and the shared credits registry.
 - Never commit generated files (JS bundles, PNG icons, `.build/`, the models tables by hand): [docs/development.md](../docs/development.md#generated-files).
 - New texts need keys in every language: [docs/translations.md](../docs/translations.md).
 - Scripts are TypeScript on Bun. No Python, no Node.
@@ -62,6 +62,19 @@ Everything `just check` runs (format, PHP syntax, XML, docs links, models, gener
 | New model or what works on yours | [Model report](../docs/cli.md#report-a-model)                                                                                                                                                                                                           |
 | Security problem                 | [SECURITY.md](SECURITY.md)                                                                                                                                                                                                                              |
 
+## Maintainer follow-ups
+
+- Keep public replies short, clear and friendly: acknowledge the result, state what changed and give the next action only if needed. Link technical details instead of repeating them; include commands when they are needed to answer the question.
+- Read new issue and PR comments, reviews, and discussion replies, including updates on closed threads. Check pagination and earlier promises against the code and published builds. Track unfinished work in the existing issue or linked follow-ups.
+- Distinguish a proposed fix, a merge into `next`, a published next build and a published stable release. Use the [status labels](#labels) for partial fixes and outstanding hardware confirmation; do not ask reporters to repeat evidence already supplied.
+
+## Contributor credit
+
+- Credit code, translations, research, reviews, bug reports and hardware testing. Describe each person's actual contribution and link the source PR or report; do not infer authorship from the PR opener alone.
+- Preserve original authors and `Co-authored-by` trailers when taking over, cherry-picking or squashing work. Check incorporated commits and PR discussions for contributors whose work would otherwise disappear from the final commit history.
+- Before merging, include acknowledgements in the change fragment as `[login](https://github.com/login)`, never `@login` (it notifies them), and add or update their role in `docs/tools/testers.ts`. This registry feeds README and website credits; `just docs-check` checks registered identities. Use only verified identities and contributions.
+- Before publication, compare the draft changelog and release acknowledgements with the original contributions, including work without commits. Follow the [release review](../docs/releasing.md#release); generated author lists alone cannot establish every contributor's role.
+
 ## Labels
 
 - Type, matching the `.changes` fragment type: `bug` = fix, `enhancement` = feat, `model` = model, `documentation` = docs, `chore` = chore. `no-changelog`: the CI guard skips the fragment check. The guard reads the labels when it runs: after adding the label later, re-run the failed `guard` job.
@@ -69,5 +82,5 @@ Everything `just check` runs (format, PHP syntax, XML, docs links, models, gener
 - Status: `needs hardware test` (writes registers or unconfirmed hardware: test on a device before release), `release` (release prep and tracking), `waiting for reply` (the reporter or contributor acts next; remove it when they answer), `on hold` (parked until a maintainer decides).
 - Area and type labels are set automatically: type from the issue form, area from the form's Area field (issues) or the changed paths (PRs). Fix a wrong one by hand; it is not removed again.
 - On open issues, a new comment from the issue author automatically removes `waiting for reply`. Other people's comments, bots, comment edits and PR comments do not change it. Maintainers apply it when asking for information and reapply it if a reply still leaves testing or an answer pending. `on hold` and other status labels stay manual.
-- `waiting for release`: the fix is merged into `next`. After stable publication, the release workflow comments and closes these issues unless they also carry `waiting for reply`, `partially fixed in next`, `on hold` or `needs hardware test`. Remove those blocking labels only when the remaining work is complete.
+- `waiting for release`: the fix is merged into `next`. After stable publication, the release workflow comments and closes these issues unless they also carry `waiting for reply`, `partially fixed in next`, `on hold` or `needs hardware test`. Completed issues already closed by a closing keyword still get the release comment and label cleanup. Remove blocking labels only when the remaining work is complete.
 - Other: `model-report`, `good first issue`, `help wanted`.
