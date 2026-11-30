@@ -2,9 +2,9 @@
 
 This file records changes in the TrueNAS SCALE port. The [original project’s Unraid changelog](https://github.com/ugreen-nas-control/ugreen-nas-control/blob/main/CHANGELOG.md) is separate. Its version numbers are not versions of this port.
 
-## Unreleased
+## Experimental Beta 1
 
-Initial public source for the TrueNAS port. No public installable package is available yet. Tested on the **UGREEN NASync DXP4800 GT** running **TrueNAS SCALE 25.10.8**.
+[Initial public TrueNAS beta](https://github.com/Terror-Byter/ugreen-nas-control-truenas/releases/tag/v2026.11.30-beta.1). Tested on the **UGREEN NASync DXP4800 GT** running **TrueNAS SCALE 25.10.8**.
 
 - **Dashboard:** Ported the original hardware interface to TrueNAS, including per-bay drive temperatures, NVMe temperatures, fan RPM, and network and memory readings. The dashboard pauses updates when idle and reconnects on return without falsely marking the NAS offline.
 - **Cooling and lights:** Added TrueNAS host services for fan profiles, draggable temperature curves, and front-panel LED effects. Fresh installs use stock-style white status lighting and leave cooling under firmware control until the user enables fan control.

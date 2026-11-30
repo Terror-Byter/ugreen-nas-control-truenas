@@ -4,7 +4,7 @@ The standard-library Python tools support the validated DXP4800 GT on TrueNAS 25
 
 ## Release status
 
-**Source is public; no installable TrueNAS package has been published.** The intended first-install path is the standalone terminal installer, not the TrueNAS Apps catalog or the upstream Unraid plugin.
+**[Experimental Beta 1](https://github.com/Terror-Byter/ugreen-nas-control-truenas/releases/tag/v2026.11.30-beta.1) is available for testing.** It is unsigned and supports fresh installs only. The intended first-install path is the standalone terminal installer, not the TrueNAS Apps catalog or the upstream Unraid plugin.
 
 The release-bundle entry point is [`install.sh`](install.sh). It verifies the bundle, previews the host changes, and asks the operator to choose the `Admin` password before activation. Read the command options with `sh truenas/release/install.sh --help` from this checkout. Install only from a complete, verified bundle, not from the script on its own. The terminal wrapper has been tested offline; its complete first-install flow has not yet been verified on physical hardware. Stock-white startup lights and the native reboot and rollback behavior were tested separately on the DXP4800 GT.
 
