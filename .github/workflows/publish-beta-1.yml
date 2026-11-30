@@ -40,7 +40,13 @@ jobs:
             docker buildx build --platform linux/amd64 --output "type=local,dest=$RUNNER_TEMP/beta-native" -f truenas/Tachometer.Dockerfile backend
             docker buildx build --platform linux/amd64 --provenance=false --sbom=false --load -t "$IMAGE" -f truenas/Dockerfile .
             if ! command -v htpasswd >/dev/null; then sudo apt-get update && sudo apt-get install -y apache2-utils; fi
-            sed 's/engine=(docker --context orbstack)/engine=(docker)/' truenas/tests/https-smoke.sh > "$RUNNER_TEMP/test-beta-https.sh"
+            # Loopback published ports appear to Apache as the bridge gateway on Linux.
+            # Set only the synthetic test's trusted address, never the shipped image configuration.
+            gateway=$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')
+            [[ "$gateway" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            sed -e 's/engine=(docker --context orbstack)/engine=(docker)/' \
+                -e "s|MONITOR_TRUSTED_SUBNET=192.168.0.0/16|MONITOR_TRUSTED_SUBNET=$gateway/32|" \
+                truenas/tests/https-smoke.sh > "$RUNNER_TEMP/test-beta-https.sh"
             bash "$RUNNER_TEMP/test-beta-https.sh" "$IMAGE"
             for t in terminal_installer releases release_maintenance release_lifecycle; do python3 -B "truenas/tests/$t.py"; done
           )
