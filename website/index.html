@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A TrueNAS port of UGREEN NAS Control, tested on the UGREEN NASync DXP4800 GT. Check hardware status, fan control, LEDs, and current test coverage.">
+<meta name="color-scheme" content="light">
+<title>UGREEN NAS Control for TrueNAS</title>
+<style>
+:root{--ink:#212b28;--slate:#53605a;--cream:#f8f6ef;--line:#dcded4;--green:#214b39;--mint:#deeee4;--amber:#9d5516}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+a{color:var(--green);text-underline-offset:.22em}a:hover{text-decoration-thickness:2px}a:focus-visible,button:focus-visible{outline:3px solid #a95005;outline-offset:4px}
+h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.07;letter-spacing:-.04em}h1{font-size:clamp(2.9rem,6.4vw,6rem);max-width:9ch}h2{font-size:clamp(2.05rem,4.7vw,3.75rem)}h3{font-size:1.3rem}p{color:var(--slate)}
+.wrap{max-width:1150px;margin:auto;padding:0 clamp(1.15rem,4vw,3rem)}.top{border-bottom:1px solid var(--line)}.top .wrap{min-height:4.3rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.65rem 1.3rem;padding-block:.65rem}
+.brand{font-weight:800;text-decoration:none}.brand::before{content:"";display:inline-block;width:.72rem;height:.72rem;margin-right:.62rem;background:#c89442;border-radius:.2rem}.nav{display:flex;gap:clamp(.8rem,3vw,1.7rem);font-size:.94rem}.nav a{text-decoration:none;font-weight:650}.nav a:hover{text-decoration:underline}
+.eyebrow{text-transform:uppercase;letter-spacing:.16em;font-size:.73rem;font-weight:850;color:var(--green);margin-bottom:.75rem}.hero{display:grid;grid-template-columns:1.02fr .98fr;gap:clamp(2rem,6vw,5rem);align-items:center;padding-block:clamp(3rem,8vw,7rem)}.hero p:not(.eyebrow){margin-top:1.15rem;max-width:37ch;font-size:1.1rem}.actions{margin-top:1.7rem;display:flex;gap:.6rem 1rem;align-items:center;flex-wrap:wrap}
+.cta{display:inline-block;background:var(--green);color:white;padding:.65rem 1rem;border-radius:.45rem;font-weight:750;text-decoration:none}.cta:hover{background:#153b2c}
+.demo{background:#1e2a25;color:#f2f7f4;padding:clamp(1rem,3vw,1.7rem);border-radius:1.2rem;box-shadow:0 16px 48px #27413224}.demo .eyebrow,.demo p{color:#b9cfc2}.demo h2{font-size:1.55rem}.sample{display:block;margin:.3rem 0 .9rem;font-size:.81rem;color:#b9cfc2}
+section.content{border-top:1px solid var(--line);padding-block:clamp(2.6rem,6vw,5rem)}.intro{margin:.9rem 0 1.45rem;max-width:64ch}.record{padding:clamp(1rem,3vw,1.65rem);background:#fffefa;border:1px solid var(--line);border-radius:.8rem}.record-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem}.record h3{font-size:clamp(1.38rem,4vw,2rem)}.record-head p{font-size:.88rem;margin-top:.22rem}.badge{background:var(--mint);color:#234d39;border-radius:2em;padding:.28rem .68rem;font-weight:800;font-size:.78rem}
+.matrix{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 1.5rem}.matrix li{padding:.75rem 0;border-top:1px solid var(--line);color:var(--slate);font-size:.94rem}.matrix strong{display:block;color:var(--ink)}.matrix .pending strong{color:var(--amber)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.25rem}.grid article{border-top:2px solid #9bb7a5;padding-top:.9rem}.grid p{margin-top:.5rem}.footer{border-top:1px solid var(--line);padding-block:1.6rem;font-size:.88rem}.footer p+p{margin-top:.4rem}.skip{position:absolute;left:.7rem;top:-6rem;background:white;padding:.5rem}.skip:focus{top:.5rem;z-index:3}
+@media(max-width:740px){.hero,.grid{grid-template-columns:1fr}.hero h1{max-width:11ch}}
+@media(max-width:470px){.matrix{grid-template-columns:1fr}.nav{width:100%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.cockpit-demo{background:#1a222b;padding:1rem}.demo-window{position:relative;width:100%;aspect-ratio:1060 / 965;overflow:hidden;background:#10151a;border:1px solid #41505e;border-radius:.7rem;--preview-scale:.42}.demo-window iframe{position:absolute;left:0;top:0;border:0;max-width:none;width:1060px;height:965px;transform:scale(var(--preview-scale));transform-origin:top left}.demo-open{display:inline-block;margin-top:.7rem;color:#baddff;font-size:.88rem;font-weight:750}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="#main">UGREEN NAS Control · TrueNAS port</a>
+<nav class="nav" aria-label="Main navigation"><a href="#compatibility">Compatibility</a><a href="#features">Features</a><a href="#install">Install</a></nav>
+</div></header>
+<main id="main">
+<div class="hero wrap">
+<div><p class="eyebrow">An open-source TrueNAS port</p><h1>See and control your UGREEN NAS.</h1>
+<p>Drive temperatures at a glance, fan curves you can tune, and front-panel LEDs that tell you what your storage is doing.</p>
+<div class="actions"><a class="cta" href="#compatibility">See tested hardware</a><a href="https://github.com/Terror-Byter/ugreen-nas-control-truenas">View project on GitHub</a></div></div>
+<section class="demo cockpit-demo" aria-labelledby="demo-title">
+<p class="eyebrow">Interactive preview</p><h2 id="demo-title">Explore the real app</h2>
+<span class="sample">Actual dashboard interface, running entirely on sample data.</span>
+<div class="demo-window"><iframe src="demo.html" title="TrueNAS NAS Control dashboard with sample data" sandbox="allow-scripts" loading="lazy" width="1060" height="965"></iframe></div>
+<a class="demo-open" href="demo.html">Open the full-size demo ↗</a>
+</section>
+</div>
+<section class="content" id="compatibility"><div class="wrap">
+<p class="eyebrow">Compatibility</p><h2>Tested and verified on hardware.</h2>
+<p class="intro">We list only hardware tested with this port. Coverage on Unraid does not count as TrueNAS verification.</p>
+<article class="record"><div class="record-head"><div><h3>UGREEN NASync DXP4800 GT</h3><p>TrueNAS SCALE 25.10.8 · November 2026</p></div><span class="badge">Core features verified</span></div>
+<ul class="matrix">
+<li><strong>Fans and calibration</strong>Measured RPM calibration, adjustable profiles and firmware handback on a clean service stop.</li>
+<li><strong>Case view and sensors</strong>Four SATA bays, per-drive temperatures, NVMe and memory inventory, live fan and network readings.</li>
+<li><strong>LED controls</strong>Physical effects and stock-style white status lights confirmed. Not every per-bay warning and activity behavior has been validated.</li>
+<li><strong>Watchdog timer</strong>Armed after a normal reboot; countdown reloaded on regular feeds. Recovery from a real freeze is untested.</li>
+<li class="pending"><strong>Still to verify</strong>Reliable SATA standby detection, a complete bay-by-bay LED check, physical button behavior and AC-loss recovery.</li>
+<li class="pending"><strong>Other hardware</strong>No other models or TrueNAS releases are listed as verified yet.</li>
+</ul></article>
+</div></section>
+<section class="content" id="features"><div class="wrap"><p class="eyebrow">Made for TrueNAS</p><h2>Know what your NAS is doing.</h2>
+<p class="intro">The dashboard brings cooling, storage and lights into one place without adding an extra fan or LED kernel module.</p>
+<div class="grid">
+<article><h3>Cooling you can inspect</h3><p>Set CPU and case fan curves independently. See measured RPM, the active sensor inputs and recent history.</p></article>
+<article><h3>Storage signals at a glance</h3><p>See each drive where it sits in the chassis. Use TrueNAS alerts and ZFS scrub or resilver signals instead of Unraid array states.</p></article>
+<article><h3>Saved settings at boot</h3><p>Native helpers apply saved settings independently of the dashboard container. The web UI can be offline while the helpers keep running.</p></article>
+</div></div></section>
+<section class="content" id="install"><div class="wrap"><p class="eyebrow">Installation</p><h2>Read the release notes first.</h2>
+<p class="intro">This is a TrueNAS port, not the upstream Unraid plugin. No public installer is available yet. The source and installer tooling are public; the release notes will include installation and rollback steps when a package is published.</p>
+<a href="https://github.com/Terror-Byter/ugreen-nas-control-truenas/releases">Check the port’s releases</a>
+</div></section>
+</main>
+<footer class="footer"><div class="wrap"><p>TrueNAS port maintained by <a href="https://github.com/Terror-Byter">Terror-Byter</a> and Mike (Sproxsie). Based on the <a href="https://github.com/ugreen-nas-control/ugreen-nas-control">original MIT-licensed UGREEN NAS Control project</a>, maintained by Alexander Schubert and Jens Thomas.</p><p>Independent community project. Not affiliated with UGREEN or TrueNAS.</p></div></footer>
+<script>
+const frame=document.querySelector('.demo-window');
+const setScale=()=>frame.style.setProperty('--preview-scale',frame.clientWidth/1060);
+setScale();new ResizeObserver(setScale).observe(frame);
+</script>
+</body>
+</html>

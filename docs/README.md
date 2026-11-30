@@ -6,6 +6,7 @@
 - [TrueNAS development and testing](../truenas/README.md)
 - [Terminal installer and rollback tooling](../truenas/release/README.md)
 - [TrueNAS changelog](../CHANGELOG.md)
+- [Project site and demo source](../website/README.md)
 - [Contributing to the port](../.github/CONTRIBUTING.md)
 
 ## Upstream reference

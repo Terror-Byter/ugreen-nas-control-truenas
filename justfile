@@ -240,7 +240,7 @@ docs-check:
 
 # Fail when a generated file is tracked, a tracked file is gitignored, a generator writes to a tracked path, or the web build writes outside .build/
 [group('check')]
-generated-check:
+generated-check: _deps
     bun scripts/check-generated.ts
 
 # UI end-to-end tests in a real browser (Bun.WebView) against web/tools/e2e/golden.json;
