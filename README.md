@@ -33,7 +33,7 @@ This is the only model and TrueNAS release verified for this port. The upstream 
 ## Downloads and feedback
 
 - [Releases for this fork](https://github.com/Terror-Byter/ugreen-nas-control-truenas/releases): there is no public TrueNAS package yet. Use only a release explicitly labeled for TrueNAS once one is published.
-- **Project site and interactive demo:** a preview exists, but it is not published yet. The demo uses sample data and does not connect to a real NAS.
+- [Project site](https://terror-byter.github.io/ugreen-nas-control-truenas/) and [interactive demo](https://terror-byter.github.io/ugreen-nas-control-truenas/demo.html). The demo uses sample data and does not connect to a real NAS.
 - **TrueNAS feedback:** report bugs in [this fork’s issue tracker](https://github.com/Terror-Byter/ugreen-nas-control-truenas/issues). The port's Feedback page can preview, copy or download a report. Hardware details are optional and nothing is sent automatically. Please don't file TrueNAS port reports with the original Unraid maintainers.
 
 ## Credits
