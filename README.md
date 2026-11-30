@@ -2,7 +2,7 @@
 
 An unofficial TrueNAS SCALE port of [UGREEN NAS Control](https://github.com/ugreen-nas-control/ugreen-nas-control). It brings the original interface for fan control, front-panel LEDs and hardware monitoring to TrueNAS, with TrueNAS-specific storage readings and alerts.
 
-**Status: tested development build.** The port is running on a physical test NAS, but the TrueNAS source and installable package have not been published here yet. This repository still contains the upstream Unraid source as its starting point. **Do not use the upstream Unraid installer on TrueNAS.**
+**Status: tested development build.** The port is running on a physical test NAS. This branch contains the TrueNAS source and installer tooling; no public installable package has been released yet. **Do not use the upstream Unraid installer on TrueNAS.**
 
 [Verified hardware](#verified-hardware) · [Features](#features) · [Downloads and feedback](#downloads-and-feedback) · [Credits](#credits)
 
@@ -34,7 +34,7 @@ This is the only model and TrueNAS release verified for this port. The upstream 
 
 - [Releases for this fork](https://github.com/Terror-Byter/ugreen-nas-control-truenas/releases): there is no public TrueNAS package yet. Use only a release explicitly labeled for TrueNAS once one is published.
 - **Project site and interactive demo:** a preview exists, but it is not published yet. The demo uses sample data and does not connect to a real NAS.
-- **TrueNAS feedback:** the port's Feedback page can preview, copy or download a report. Hardware details are optional and nothing is sent automatically. Please don't file TrueNAS port reports with the original Unraid maintainers.
+- **TrueNAS feedback:** report bugs in [this fork’s issue tracker](https://github.com/Terror-Byter/ugreen-nas-control-truenas/issues). The port's Feedback page can preview, copy or download a report. Hardware details are optional and nothing is sent automatically. Please don't file TrueNAS port reports with the original Unraid maintainers.
 
 ## Credits
 
