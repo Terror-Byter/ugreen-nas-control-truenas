@@ -1,110 +1,49 @@
-<div align="center">
+# UGREEN NAS Control for TrueNAS
 
-<img src="web/assets/icon.svg" alt="" width="96">
+An unofficial TrueNAS SCALE port of [UGREEN NAS Control](https://github.com/ugreen-nas-control/ugreen-nas-control). It brings the original interface for fan control, front-panel LEDs and hardware monitoring to TrueNAS, with TrueNAS-specific storage readings and alerts.
 
-# Unraid on UGREEN. Fans, LEDs, watchdog. Done right.
+**Status: tested development build.** The port is running on a physical test NAS, but the TrueNAS source and installable package have not been published here yet. This repository still contains the upstream Unraid source as its starting point. **Do not use the upstream Unraid installer on TrueNAS.**
 
-**Fans. LEDs. Live case view. Sensors. One plugin. <!-- facts:kernel:start -->No kernel module.<!-- facts:kernel:end -->**
+[Verified hardware](#verified-hardware) · [Features](#features) · [Downloads and feedback](#downloads-and-feedback) · [Credits](#credits)
 
-Your UGREEN NAS is not a generic box. It deserves more than generic defaults.<br>
-This plugin is the bridge.
+## Verified hardware
 
-[![Release](https://img.shields.io/github/v/release/ugreen-nas-control/ugreen-nas-control?color=0078ff&label=release)](https://github.com/ugreen-nas-control/ugreen-nas-control/releases/latest)<!-- facts:unraid-badge:start -->
-[![Unraid](https://img.shields.io/badge/Unraid-7.2%2B-f15a2c)](docs/unraid.md)<!-- facts:unraid-badge:end -->
-[![License: MIT](https://img.shields.io/github/license/ugreen-nas-control/ugreen-nas-control?color=lightgrey)](LICENSE)
+| NAS | OS tested | Status |
+| --- | --- | --- |
+| UGREEN NASync **DXP4800 GT** | **TrueNAS SCALE 25.10.8** | Core features verified on physical hardware, November 2026 |
 
-**[Live demo](https://ugreen-nas-control.github.io/ugreen-nas-control/demo/?model=dxp6800-pro)** · [Website](https://ugreen-nas-control.github.io/ugreen-nas-control/) · [Install](#install) · [Models](#your-model-your-status) · [Help](#help) · [All docs](docs/README.md)
+This is the only model and TrueNAS release verified for this port. The upstream Unraid compatibility list is not a TrueNAS support list.
 
-<a href="https://ugreen-nas-control.github.io/ugreen-nas-control/demo/?model=dxp6800-pro"><picture><source media="(prefers-color-scheme: dark)" srcset="https://ugreen-nas-control.github.io/ugreen-nas-control/shots/overview-dark.png"><img src="https://ugreen-nas-control.github.io/ugreen-nas-control/shots/overview-light.png" alt="UGREEN NAS Control overview: the NAS drawn with its bays, drive temperatures and live LED colours" width="860"></picture></a>
+## Features
 
-<sub>The real plugin UI, rendered by CI. No mockups. <a href="https://ugreen-nas-control.github.io/ugreen-nas-control/demo/?model=dxp6800-pro">Click through it in your browser.</a></sub>
+- **Case and sensors:** front, rear and inside views; temperatures for the four SATA bays and installed NVMe drives; fan RPM, CPU and board readings, memory inventory and Ethernet link speeds.
+- **Cooling:** independent CPU and case fan curves, presets, measured RPM calibration, temperature inputs and 1-hour/24-hour history. A clean stop returns fan control to firmware.
+- **Front-panel LEDs:** per-LED effects and brightness, temperature-based colors and stock-style white status lights at first install. Drive status rules use TrueNAS alerts and ZFS activity rather than Unraid array states.
+- **Native startup:** in an orderly reboot test, the saved fan and LED settings took effect before the dashboard container started. The native helpers can run independently of the dashboard.
+- **Watchdog:** on the tested GT, the firmware-enabled timer re-armed on a normal reboot and its countdown reloaded on a regular feed. An actual reset after a freeze has not been tested. A clean fan-service stop can disarm the timer; restarting that service alone does not re-arm it.
+- **HTTPS web interface:** password setup, remembered browser sessions and optional read-only Guest View. The dashboard is a separate TrueNAS app, not a tile in the TrueNAS dashboard.
 
-</div>
+### Still to verify
 
-## What it does
+- Reliable SATA standby detection without waking a sleeping drive. The port uses cached TrueNAS temperatures and does not treat a missing reading as standby.
+- Physical bay-by-bay validation of Identify, activity flashes and drive warnings; the general LED controls and stock-white startup have been checked.
+- Physical front-panel button behavior and recovery after an actual AC outage.
+- Home Assistant end to end. MQTT was checked against a test broker, not a live Home Assistant installation.
 
-UGREEN builds its boxes with their own fan controllers, LED chips and watchdog. Unraid does not know them. The plugin does, and adds a settings page, a dashboard tile and a command line.
+## Downloads and feedback
 
-- **Case view.** Your box as it is: bays with drive temperatures and LED colours, rear ports, M.2, RAM, PCIe. [Live demo](https://ugreen-nas-control.github.io/ugreen-nas-control/demo/?model=dxp6800-pro).
-- **Fan curves in rpm.** Presets or your own curve, measured rpm, full speed when too hot, BIOS values back if the plugin stops. [More on fans →](docs/fan.md)
-- **LEDs that say something.** Colour, effects and brightness per LED: disk activity, errors, SMART, network speed, night mode. [More on LEDs →](docs/led.md)
-- **Hardware watchdog, kept on.** Leave it armed in the BIOS, the plugin feeds it, a frozen box reboots itself. [More on the watchdog →](docs/watchdog.md)
-- **Sensors, dashboard tile, MQTT.** Sleeping disks stay asleep; status to Home Assistant, read-only. MQTT has no settings page yet: it is set in `fan.cfg`. [More on MQTT →](docs/mqtt.md)
-- <!-- facts:languages:start -->**7 languages**<!-- facts:languages:end -->, a command line (`ugreen-nas-ctl`, `ugreen-nas-fan`). [More on the CLI →](docs/cli.md) · [Languages →](docs/translations.md) · [FAQ →](docs/faq.md)
-
-## Your model. Your status.
-
-Runs on every x86 UGREEN NAS with <!-- facts:unraid-min:start -->Unraid 7.2+<!-- facts:unraid-min:end -->. The ARM-based models [cannot run Unraid](docs/faq.md#which-models-cannot-run-it). Every status is dated and linked to its evidence.
-
-<!-- models:start -->
-<!-- Generated by docs/tools/gen-docs.ts from web/models/. Do not edit; run `just docs`. -->
-
-**1 verified, 11 community-tested, 10 expected.** ● verified · ◔ community-tested · ○ expected.
-
-- **DH**: ○ [DH2600](https://ugreen-nas-control.github.io/ugreen-nas-control/models/dh2600/)
-- **DX**: ◔ [DX4600](https://ugreen-nas-control.github.io/ugreen-nas-control/models/dx4600/), [DX4600 Pro](https://ugreen-nas-control.github.io/ugreen-nas-control/models/dx4600-pro/), [DX4700+](https://ugreen-nas-control.github.io/ugreen-nas-control/models/dx4700/) · ○ [DX4600 variants](https://ugreen-nas-control.github.io/ugreen-nas-control/models/dx4600-variants/)
-- **DXP**: ● [DXP4800 GT](https://ugreen-nas-control.github.io/ugreen-nas-control/models/dxp4800-gt/) · ◔ [DXP480T Plus](https://ugreen-nas-control.github.io/ugreen-nas-control/models/dxp480t-plus/), [DXP2800](https://ugreen-nas-control.github.io/ugreen-nas-control/models/dxp2800/), [DXP2800 GT](https://ugreen-nas-control.github.io/ugreen-nas-control/models/dxp2800-gt/), [DXP4800](https://ugreen-nas-control.github.io/ugreen-nas-control/models/dxp4800-base/), [DXP4800 Plus / Pro](https://ugreen-nas-control.github.io/ugreen-nas-control/models/dxp4800/), [DXP6800 Pro](https://ugreen-nas-control.github.io/ugreen-nas-control/models/dxp6800-pro/), [DXP8800 Plus](https://ugreen-nas-control.github.io/ugreen-nas-control/models/dxp8800-plus/) · ○ [DXP2800S](https://ugreen-nas-control.github.io/ugreen-nas-control/models/dxp2800s/), [DXP4800S](https://ugreen-nas-control.github.io/ugreen-nas-control/models/dxp4800s/), [DXP6800 / DXP6800 Plus](https://ugreen-nas-control.github.io/ugreen-nas-control/models/dxp6800/), [DXP6800 Ultra](https://ugreen-nas-control.github.io/ugreen-nas-control/models/dxp6800-ultra/), [DXP6800S](https://ugreen-nas-control.github.io/ugreen-nas-control/models/dxp6800s/), [DXP8800 / DXP8800 Pro](https://ugreen-nas-control.github.io/ugreen-nas-control/models/dxp8800/), [DXP8800 Ultra](https://ugreen-nas-control.github.io/ugreen-nas-control/models/dxp8800-ultra/)
-- **iDX**: ◔ [iDX6011](https://ugreen-nas-control.github.io/ugreen-nas-control/models/idx6011-plain/) · ○ [iDX6012 / iDX6011 Pro](https://ugreen-nas-control.github.io/ugreen-nas-control/models/idx6011/)
-
-Per-capability status, versions, dates and evidence: [docs/hardware.md](docs/hardware.md), or the model page on the website.
-
-<!-- models:end -->
-
-Not verified or missing? The probe wizard maps unknown fan wiring in about a minute, and the **Feedback** page files the report. [Report a model →](docs/cli.md#report-a-model)
-
-## Install
-
-1. Unraid: **Plugins, Install Plugin**
-2. Paste this URL, hit **Install**:
-
-```
-https://raw.githubusercontent.com/ugreen-nas-control/ugreen-nas-control/main/plugin/ugreen-nas-control.plg
-```
-
-3. Open **Settings, UGREEN NAS Control**. It names the model it found.
-
-Update: **Plugins, Check for Updates**. Stable releases come about every week. Next build (latest head of `next`, not for production): install `https://ugreen-nas-control.github.io/ugreen-nas-control/next/ugreen-nas-control.plg`; it keeps your settings. **About, Switch to next** does the same in one click, **Back to stable** returns. [Channels and going back →](docs/releasing.md) · [Unraid versions →](docs/unraid.md)
-
-## Help
-
-[Discussions](https://github.com/ugreen-nas-control/ugreen-nas-control/discussions) · [Unraid forum thread](https://forums.unraid.net/topic/201044-plugin-ugreen-nas-control-led-fan-and-system-control-for-ugreen-dxdxp-nas/) · [GitHub issues](https://github.com/ugreen-nas-control/ugreen-nas-control/issues/new/choose) · [Which channel for what](.github/CONTRIBUTING.md#where-to-ask) · [FAQ](docs/faq.md)
-
-The project takes no money for now. It needs test reports and test hardware: [Test hardware wanted](https://github.com/ugreen-nas-control/ugreen-nas-control/discussions/134).
-
-## More
-
-[All documents](docs/README.md) · [Hardware matrix](docs/hardware.md) · [Development](docs/development.md) · [Contributing](.github/CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+- [Releases for this fork](https://github.com/Terror-Byter/ugreen-nas-control-truenas/releases): there is no public TrueNAS package yet. Use only a release explicitly labeled for TrueNAS once one is published.
+- **Project site and interactive demo:** a preview exists, but it is not published yet. The demo uses sample data and does not connect to a real NAS.
+- **TrueNAS feedback:** the port's Feedback page can preview, copy or download a report. Hardware details are optional and nothing is sent automatically. Please don't file TrueNAS port reports with the original Unraid maintainers.
 
 ## Credits
 
-Built on the work of [miskcoo](https://github.com/miskcoo/ugreen_leds_controller), [UGREEN's published driver sources](https://github.com/ugreen-opensource) and others: [full list and licenses →](docs/third-party.md)
+**TrueNAS port maintainers:** [Terror-Byter](https://github.com/Terror-Byter), Mike (Sproxsie).
 
-<!-- testers:start -->
-<!-- Generated by docs/tools/gen-docs.ts from docs/tools/testers.ts. Do not edit; run `just docs`. -->
+**Original project maintainers:** [Alexander Schubert](https://github.com/alexanderschubert) and [Jens Thomas](https://github.com/j3n57h0m45). Thanks to [miskcoo](https://github.com/miskcoo/ugreen_leds_controller) for LED protocol and bay mapping work, [ivolution](https://github.com/ivolution) for translation and hardware feedback, UGREEN for its published driver sources, and everyone credited by the [original project](https://ugreen-nas-control.github.io/ugreen-nas-control/#credits). See the [upstream third-party notices](https://github.com/ugreen-nas-control/ugreen-nas-control/blob/main/docs/third-party.md) for full attribution.
 
-Maintained by <a href="https://github.com/j3n57h0m45"><img src="https://wsrv.nl/?url=github.com/j3n57h0m45.png&w=48&h=48&fit=cover&mask=circle" width="24" height="24" alt="j3n57h0m45"></a> [Jens Thomas](https://github.com/j3n57h0m45) and <a href="https://github.com/alexanderschubert"><img src="https://wsrv.nl/?url=github.com/alexanderschubert.png&w=48&h=48&fit=cover&mask=circle" width="24" height="24" alt="alexanderschubert"></a> [Alexander Schubert](https://github.com/alexanderschubert).
-
-<a href="https://github.com/bram-van"><img src="https://wsrv.nl/?url=github.com/bram-van.png&w=96&h=96&fit=cover&mask=circle" width="48" height="48" alt="bram-van"></a>
-<a href="https://github.com/Killerkomando"><img src="https://wsrv.nl/?url=github.com/Killerkomando.png&w=96&h=96&fit=cover&mask=circle" width="48" height="48" alt="Killerkomando"></a>
-<a href="https://github.com/manilx"><img src="https://wsrv.nl/?url=github.com/manilx.png&w=96&h=96&fit=cover&mask=circle" width="48" height="48" alt="manilx"></a>
-<a href="https://github.com/snipah"><img src="https://wsrv.nl/?url=github.com/snipah.png&w=96&h=96&fit=cover&mask=circle" width="48" height="48" alt="snipah"></a>
-<a href="https://github.com/Waxonwaxoffmyson"><img src="https://wsrv.nl/?url=github.com/Waxonwaxoffmyson.png&w=96&h=96&fit=cover&mask=circle" width="48" height="48" alt="Waxonwaxoffmyson"></a>
-<a href="https://github.com/sbbbsbbb"><img src="https://wsrv.nl/?url=github.com/sbbbsbbb.png&w=96&h=96&fit=cover&mask=circle" width="48" height="48" alt="sbbbsbbb"></a>
-<a href="https://github.com/deiviest"><img src="https://wsrv.nl/?url=github.com/deiviest.png&w=96&h=96&fit=cover&mask=circle" width="48" height="48" alt="deiviest"></a>
-<a href="https://github.com/321chills"><img src="https://wsrv.nl/?url=github.com/321chills.png&w=96&h=96&fit=cover&mask=circle" width="48" height="48" alt="321chills"></a>
-<a href="https://github.com/miskcoo"><img src="https://wsrv.nl/?url=github.com/miskcoo.png&w=96&h=96&fit=cover&mask=circle" width="48" height="48" alt="miskcoo"></a>
-<a href="https://github.com/datarepos76"><img src="https://wsrv.nl/?url=github.com/datarepos76.png&w=96&h=96&fit=cover&mask=circle" width="48" height="48" alt="datarepos76"></a>
-<a href="https://github.com/Chiconydu69"><img src="https://wsrv.nl/?url=github.com/Chiconydu69.png&w=96&h=96&fit=cover&mask=circle" width="48" height="48" alt="Chiconydu69"></a>
-<a href="https://github.com/ivolution"><img src="https://wsrv.nl/?url=github.com/ivolution.png&w=96&h=96&fit=cover&mask=circle" width="48" height="48" alt="ivolution"></a>
-<a href="https://github.com/DanielRuppen"><img src="https://wsrv.nl/?url=github.com/DanielRuppen.png&w=96&h=96&fit=cover&mask=circle" width="48" height="48" alt="DanielRuppen"></a>
-<a href="https://github.com/jsaltzman"><img src="https://wsrv.nl/?url=github.com/jsaltzman.png&w=96&h=96&fit=cover&mask=circle" width="48" height="48" alt="jsaltzman"></a>
-<a href="https://github.com/halloleo"><img src="https://wsrv.nl/?url=github.com/halloleo.png&w=96&h=96&fit=cover&mask=circle" width="48" height="48" alt="halloleo"></a>
-<a href="https://github.com/rogvalinger-ops"><img src="https://wsrv.nl/?url=github.com/rogvalinger-ops.png&w=96&h=96&fit=cover&mask=circle" width="48" height="48" alt="rogvalinger-ops"></a>
-
-Thanks to [bram-van](https://github.com/bram-van) (DXP4800 Plus LED/fan confirmation and missing-NIC case-view report (#323)), [Killerkomando](https://github.com/Killerkomando) (iDX6011 Pro model report, night-mode blinking and rear-port feedback (#324)), [manilx](https://github.com/manilx) (DXP6800 Pro confirmation on 5.6.0 (#302), fan-curve feedback (#304), history time-zone report (#305)), [snipah](https://github.com/snipah) (CPU spike measurements, diagnostic serial-scrubbing report and LAN investigation (#306)), [Waxonwaxoffmyson](https://github.com/Waxonwaxoffmyson) (DXP4800 Plus diagnostic and model report (#317)), [sbbbsbbb](https://github.com/sbbbsbbb) (Non-Pro DX4600: upstream CLI LED control test on DSM (miskcoo PR 132)), [deiviest](https://github.com/deiviest) (Plain iDX6011: LED control, Identify, standby status and EC coexistence report (#318)), [321chills](https://github.com/321chills) (DXP2800 GT: wiring research and fan control test), [miskcoo](https://github.com/miskcoo) (LED protocol and bay mapping (ugreen_leds_controller driver)), [datarepos76](https://github.com/datarepos76) (DXP480T Plus: power LED reports (#145), DXP480T Plus report with diag (#271)), [Chiconydu69](https://github.com/Chiconydu69) (DXP8800 Plus: fan wiring, header 4 confirmation, NVMe root ports, front-panel button tests, beeper test), [ivolution](https://github.com/ivolution) (Spanish translation, DXP4800 Plus tests, RAM layout and NVMe slot mapping/photos (#297), UI bug reports), [DanielRuppen](https://github.com/DanielRuppen) (DXP2800 SUB2: ACPI and PCI data, lpss-probe runs, LED path confirmation), [jsaltzman](https://github.com/jsaltzman) (DXP6800 Pro bug reports, the cause of the failing update check), [halloleo](https://github.com/halloleo) (DXP8800 Ultra: diagnostics, LED read/write tests and probe-message report (#293)) and [rogvalinger-ops](https://github.com/rogvalinger-ops) (DXP4800 testing, dual-LAN and single-RAM-slot corrections with photos (#299)) for testing, translating and research. And on the Unraid forum: fkiesler, gigios, NullNull67, cardsdoc, gonzlobo, NotRetarded.
-
-<!-- testers:end -->
+[Original project](https://github.com/ugreen-nas-control/ugreen-nas-control) · [Upstream Unraid site and demo](https://ugreen-nas-control.github.io/ugreen-nas-control/)
 
 ## License
 
-[MIT](LICENSE). UGREEN and Unraid are trademarks of their owners; this project is not affiliated with either. Use at your own risk, see the [disclaimer](docs/faq.md#disclaimer).
+[MIT](LICENSE). This is an independent community project, not affiliated with UGREEN, TrueNAS or Lime Technology.
