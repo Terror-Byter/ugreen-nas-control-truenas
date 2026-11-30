@@ -1,0 +1,9 @@
+# Optional administration socket. Start the native administration service first.
+services:
+  monitor:
+    volumes:
+      - type: bind
+        source: ${UGREEN_NATIVE_DIR:-/mnt/services/ugreen-native}/api
+        target: /control
+        read_only: true
+        bind: { create_host_path: false }

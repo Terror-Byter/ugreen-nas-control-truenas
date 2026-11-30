@@ -21,6 +21,8 @@ func TestMain(m *testing.M) {
 		if err != nil {
 			os.Exit(99)
 		}
+		// The fake adapter uses the fixture product even on a real GT host.
+		chip.UseProduct("")
 		chip.UseFakeBus(f)
 		code := chip.Run(os.Args[1:], os.Stdout, os.Stderr)
 		_ = f.Close()

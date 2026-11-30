@@ -10,6 +10,7 @@ import (
 // environment variables are fixed by the web UI and the goldens, so tests and the
 // harness can point the tool at a fake system.
 type Env struct {
+	NativeStatus   string   // passive TrueNAS status snapshot; empty on Unraid
 	Tool           string   // UGREEN_LED_I2C
 	ToolFromEnv    bool     // UGREEN_LED_I2C set: no SMBus preflight (tests bring their own tool)
 	Self           string   // resolved path of this executable (re-run for the daemon and timers)
@@ -59,8 +60,9 @@ func orDefault(get func(string) string, key, def string) string {
 
 func EnvFromGetenv(get func(string) string, self string) Env {
 	e := Env{
+		NativeStatus:   orDefault(get, "UGREEN_NATIVE_STATUS", platformStatusPath),
 		Self:           self,
-		Config:         orDefault(get, "UGREEN_LED_CONFIG", "/boot/config/plugins/ugreen-nas-control/leds.cfg"),
+		Config:         orDefault(get, "UGREEN_LED_CONFIG", platformConfig),
 		DisksINI:       orDefault(get, "UGREEN_DISKS_INI", "/var/local/emhttp/disks.ini"),
 		DevsINI:        orDefault(get, "UGREEN_DEVS_INI", "/var/local/emhttp/devs.ini"),
 		VarINI:         orDefault(get, "UGREEN_VAR_INI", "/var/local/emhttp/var.ini"),

@@ -25,6 +25,10 @@ export const zh: Record<Key, string> = {
     'nav.group_leds': 'LED',
     'nav.group_system': '系统',
 
+    'head.paused': '更新已暂停',
+    'head.reconnecting': '正在重新连接…',
+    'head.delayed': '读数延迟',
+    'head.sign_in': '请重新登录',
     'head.connecting': '正在连接…',
     'head.online': '在线',
     'head.night': '夜间模式',

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Sign in · NAS Control</title>
+    <link rel="icon" href="icon.svg">
+    <link rel="stylesheet" href="sign-in.css">
+    <script src="sign-in.js" defer></script>
+</head>
+<body>
+<main>
+    <h1>NAS Control</h1>
+    <p>Sign in to view and manage this NAS.</p>
+    <form id="sign-in" method="post" action="login.php">
+        <label for="username">Username</label>
+        <input id="username" name="username" value="Admin" autocomplete="username" required>
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <label class="remember"><input type="checkbox" id="remember"> Keep me signed in for 30 days</label>
+        <p class="hint">Use this only on a browser you trust.</p>
+        <button type="submit">Sign in</button>
+    </form>
+    <p id="status" role="status"></p>
+    <p id="guest" hidden><a href="/">Open Guest View</a></p>
+</main>
+</body>
+</html>

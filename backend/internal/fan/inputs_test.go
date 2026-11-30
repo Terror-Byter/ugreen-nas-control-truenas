@@ -306,6 +306,8 @@ func TestListInputsScriptsAreCheckedNotRun(t *testing.T) {
 func TestTestInputRateLimitAndSpecErrors(t *testing.T) {
 	dir := useScriptDir(t)
 	writeScript(t, dir, "probe", "#!/bin/sh\necho 41.5\n", 0o755)
+	previousTestDir := inputTestDir
+	t.Cleanup(func() { inputTestDir = previousTestDir })
 	inputTestDir = t.TempDir()
 	r, clock, _, _ := newTestRegistry(t, sampleSensors())
 	ctx := context.Background()

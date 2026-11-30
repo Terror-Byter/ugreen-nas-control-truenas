@@ -125,3 +125,22 @@ func TestStatusShapeMatchesRecord(t *testing.T) {
 		t.Errorf("the status answer changed; run UNC_UPDATE_SHAPE=1 go test ./internal/led/ledctl -run StatusShape and fix web/models/fixture.ts to match\n%s", strings.TrimSpace(fmt.Sprint(string(got))))
 	}
 }
+
+func TestReadOnlyStatusNeverProbesController(t *testing.T) {
+	r := newRig(t, "DXP4800 GT")
+	writeSystem(r)
+	r.config("mode=\"status\"\nnight_enabled=\"1\"\n")
+	if rc := r.ctl("status-readonly"); rc != 0 {
+		t.Fatalf("rc=%d", rc)
+	}
+	if calls := r.chip.callList(); len(calls) != 0 {
+		t.Fatalf("read-only UI touched chip: %v", calls)
+	}
+	var data map[string]any
+	if err := json.Unmarshal(r.out.Bytes(), &data); err != nil {
+		t.Fatal(err)
+	}
+	if data["mode"] != "status" || data["i2c_probe"] != "unprobed" {
+		t.Fatal(data)
+	}
+}

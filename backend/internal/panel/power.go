@@ -34,10 +34,8 @@ const (
 	PowerGrace = 60 * time.Second
 )
 
-// ShutdownCommand is what the Unraid web GUI runs for its Shutdown button (/usr/local/emhttp/plugins/dynamix/include/Boot.php:48).
-var ShutdownCommand = []string{"/sbin/poweroff", "-n"}
-
-const notifyScript = "/usr/local/emhttp/webGui/scripts/notify"
+// ShutdownCommand invokes the host platform's clean shutdown path.
+var ShutdownCommand = platformShutdownCommand()
 
 // PowerConfig is the shutdown setting as read from fan.cfg.
 type PowerConfig struct {
@@ -127,8 +125,8 @@ func (w *powerWatch) fire(held float64) error {
 		say(w.out, "would shut down now")
 		return nil
 	}
-	w.logf("power button held %.1f s: shutting down Unraid (%s)", held, strings.Join(ShutdownCommand, " "))
-	w.notify("Shutdown requested by front power button", fmt.Sprintf("The front power button was held for %.1f s. Unraid stops the array and shuts down.", held))
+	w.logf("power button held %.1f s: shutting down %s (%s)", held, platformOS, strings.Join(ShutdownCommand, " "))
+	w.notify("Shutdown requested by front power button", fmt.Sprintf("The front power button was held for %.1f s. %s", held, platformShutdownNote))
 	if err := w.shutdown(); err != nil {
 		w.logf("power button shutdown: %s failed: %v", ShutdownCommand[0], err)
 		return err
@@ -178,11 +176,11 @@ func runPowerAction(ctx context.Context, env Env, args []string, stdout, stderr 
 	return w.run(ctx)
 }
 
-// defaultNotify raises an Unraid notification and waits for the script (at most 10 s) before the shutdown starts.
+// defaultNotify records the request (at most 10 s) before shutdown starts.
 func defaultNotify(subject, text string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	_ = exec.CommandContext(ctx, notifyScript, "-e", "UGREEN NAS Control", "-s", subject, "-d", text, "-i", "warning").Run()
+	_ = exec.CommandContext(ctx, notifyScript, platformNotifyArgs(subject, text)...).Run()
 }
 
 func defaultShutdown() error {

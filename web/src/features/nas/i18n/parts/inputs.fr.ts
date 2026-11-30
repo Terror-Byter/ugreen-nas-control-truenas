@@ -9,6 +9,7 @@ export const inputsFr: Record<keyof typeof inputsEn, string> = {
     'inputs.kind_disk_max': 'Disque le plus chaud',
     'inputs.kind_disk_avg': 'Moyenne des disques',
     'inputs.kind_nvme': 'NVMe',
+    'inputs.kind_hdd': 'HDD (le plus chaud)',
     'inputs.kind_gpu': 'GPU',
     'inputs.kind_hba': 'Contrôleur SAS/RAID (HBA)',
     'inputs.kind_nic': 'Réseau {name}',

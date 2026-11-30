@@ -213,7 +213,7 @@ if ($method === 'GET') {
             ], 500);
         }
 
-        respond(['ok' => true] + $data);
+        respond(['ok' => true, 'host_os' => 'unraid'] + $data);
     }
 
     if ($action === 'fan_inputs') {

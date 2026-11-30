@@ -70,6 +70,8 @@ func TestMain(m *testing.M) {
 		os.Exit(1)
 	}
 	goBinary = filepath.Join(tmp, "ugreen-nas")
+	// This child binary is the Unraid reference implementation, even when
+	// the parent test process is built with -tags truenas.
 	build := exec.Command("go", "build", "-tags", "testhooks", "-trimpath", "-buildvcs=false", "-o", goBinary, "./cmd/ugreen-nas")
 	build.Dir = root
 	build.Env = append(os.Environ(), "CGO_ENABLED=0")
@@ -129,6 +131,8 @@ func TestParity(t *testing.T) {
 				product = "DXP6800 Pro"
 			}
 			r := newRig(t, "go", product)
+			// Shell goldens describe Unraid disk status, not the native TrueNAS adapter.
+			delete(r.env, "UGREEN_NATIVE_STATUS")
 			if s.noToolEnv {
 				delete(r.env, "UGREEN_LED_I2C")
 			}
@@ -238,13 +242,15 @@ func (r *rig) settle(d time.Duration) {
 	r.sleep(200 * time.Millisecond)
 }
 
-// quiet waits until the chip got no call for a while: the daemon finished a pass.
+// quiet waits for real chip activity, then for both chip and probe calls to settle.
+// An empty log is not a completed pass: process startup can exceed the quiet window.
 func (r *rig) quiet() {
 	last := -1
 	stable := 0
 	for i := 0; i < 150; i++ {
-		n := len(r.read("calls.log"))
-		if n == last {
+		calls := len(r.read("calls.log"))
+		n := calls + len(r.read("stubs.log"))
+		if calls > 0 && n == last {
 			stable++
 			if stable >= 6 {
 				return
@@ -446,4 +452,24 @@ func dropLines(text, prefix string) string {
 		keep = append(keep, l)
 	}
 	return strings.Join(keep, "\n")
+}
+
+// Regression: an empty log held longer than the quiet window is still startup.
+func TestQuietWaitsForFirstActivity(t *testing.T) {
+	r := &rig{t: t, root: t.TempDir()}
+	wrote := make(chan error, 1)
+	go func() {
+		time.Sleep(900 * time.Millisecond)
+		wrote <- os.WriteFile(r.path("calls.log"), []byte("set power on\n"), 0600)
+	}()
+	r.quiet()
+	select {
+	case err := <-wrote:
+		if err != nil {
+			t.Fatal(err)
+		}
+	default:
+		<-wrote
+		t.Fatal("quiet returned before the first chip call")
+	}
 }

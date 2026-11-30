@@ -1,11 +1,16 @@
 import type { historyEn } from './history.en';
 
 export const historyNl: Record<keyof typeof historyEn, string> = {
+    'hist.inspect': 'Tik of wijs op een grafiek voor exacte waarden. Gebruik bij een gefocuste grafiek de pijltjes, Home of End; Escape verbergt de meting.',
     'nav.history': 'Geschiedenis',
     'hist.sub': 'Wat elke ventilator deed en welke bron zijn snelheid bepaalde.',
     'hist.title': 'Ventilatorgeschiedenis',
     'hist.note':
         'Alleen bewaard in het geheugen van de ventilatorservice: er wordt niets naar de flashdrive geschreven. De geschiedenis begint opnieuw als de service herstart.',
+    'hist.passive_note': 'Passieve monitoring bewaart de ventilatormetingen in het werkgeheugen totdat de NAS opnieuw opstart.',
+    'hist.passive_summary': '{name}, {min}–{max} tpm. Laatste meting om {time}, {rpm} tpm.',
+    'hist.passive_latest': 'Laatste meting om {time}',
+    'hist.passive_empty': 'In deze periode zijn geen passieve metingen vastgelegd.',
     'hist.since': 'Opgenomen sinds {time}',
     'hist.range': 'Periode',
     'hist.range_1h': '1 uur',
@@ -48,6 +53,7 @@ export const historyNl: Record<keyof typeof historyEn, string> = {
     'hist.mod.quiet': 'Begrenzing van de stille uren',
     'hist.mod.mover': 'De mover verhoogt de snelheid',
     'hist.mod.parity': 'De pariteitscontrole verhoogt de snelheid',
+    'hist.mod.pool_scan': 'ZFS scrub/resilver',
     'hist.mod.job': 'De mover of pariteitscontrole verhoogt de snelheid',
     'hist.mod.floor': 'Minimumsnelheid',
     'hist.mod.shape': 'Helling of dode zone',

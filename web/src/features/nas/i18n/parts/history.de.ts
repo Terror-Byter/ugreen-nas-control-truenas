@@ -1,10 +1,16 @@
 import type { historyEn } from './history.en';
 
 export const historyDe: Record<keyof typeof historyEn, string> = {
+    'hist.inspect':
+        'Tippen oder zeigen Sie auf ein Diagramm für genaue Werte. Bei fokussiertem Diagramm: Pfeiltasten, Pos1 oder Ende; Escape blendet die Werte aus.',
     'nav.history': 'Verlauf',
     'hist.sub': 'Was jeder Lüfter getan hat und welche Quelle seine Drehzahl bestimmt hat.',
     'hist.title': 'Lüfterverlauf',
     'hist.note': 'Der Verlauf liegt nur im Arbeitsspeicher, auf den USB-Stick wird nichts geschrieben. Startet die Lüftersteuerung neu, beginnt er von vorn.',
+    'hist.passive_note': 'Die passive Überwachung speichert die Lüftermesswerte bis zum Neustart des NAS im Arbeitsspeicher.',
+    'hist.passive_summary': '{name}, {min} bis {max} U/min. Letzter Messwert um {time}, {rpm} U/min.',
+    'hist.passive_latest': 'Letzter Messwert um {time}',
+    'hist.passive_empty': 'In diesem Zeitraum wurden keine passiven Messwerte erfasst.',
     'hist.since': 'Aufzeichnung seit {time}',
     'hist.range': 'Zeitraum',
     'hist.range_1h': '1 Stunde',
@@ -47,6 +53,7 @@ export const historyDe: Record<keyof typeof historyEn, string> = {
     'hist.mod.quiet': 'Begrenzung der Ruhezeit',
     'hist.mod.mover': 'Mover erhöht die Drehzahl',
     'hist.mod.parity': 'Paritätsprüfung erhöht die Drehzahl',
+    'hist.mod.pool_scan': 'ZFS scrub/resilver',
     'hist.mod.job': 'Mover oder Paritätsprüfung erhöht die Drehzahl',
     'hist.mod.floor': 'Mindestdrehzahl',
     'hist.mod.shape': 'Anstieg oder Totzone',

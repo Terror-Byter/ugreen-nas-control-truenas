@@ -1,3 +1,21 @@
+import { dashboardConnection, type DashboardProbe, type DashboardState } from './dashboard-connection';
+import { curveGeometry, curveGrid } from './fan/curve-geometry';
+import {
+    jackHtml,
+    inside4800gtHtml,
+    goldFingers,
+    nvmeModule,
+    ramModule,
+    place,
+    tempBadge6800,
+    boardText,
+    rear4800Shell,
+    portHtml,
+    screwHtml,
+    BRAND_DOTS_SVG,
+    REAR_FAN_SVG
+} from './components/gt-case';
+import { sensorRow, statChip, tempBadge, temperatureText, type SensorVal } from './ui/sensor-row';
 // The settings page: Overview, Case, Sensors, Fans, Safety, LEDs, Settings, About. One closure over the page state;
 // the pure parts (curves, formats, texts, api client) live in ../shared and ./names.
 import { createClient, errorMessage } from '../../core/api';
@@ -28,7 +46,7 @@ import type {
     Settings,
     StatusResponse
 } from '../../core/contract';
-import { caseModel, frontHtml, socket, SOCKET, type SocketKind, withM2Bays } from './components/front';
+import { caseModel, frontHtml, socket, SOCKET, withM2Bays } from './components/front';
 import { caseNetworkPorts } from './case-network';
 import {
     dateTime,
@@ -374,7 +392,7 @@ function main(root: HTMLElement): void {
         location.reload();
     }
 
-    async function run(action: () => Promise<unknown>, success?: string): Promise<void> {
+    async function run(action: () => Promise<unknown>, success?: string, refresh = true): Promise<void> {
         state.busy = true;
         try {
             await action();
@@ -383,7 +401,7 @@ function main(root: HTMLElement): void {
             toast(errorMessage(error), 'error');
         }
         state.busy = false;
-        await load();
+        if (refresh) await load();
     }
 
     function activeCurves(): Record<Kind, CurvePoint[]> {
@@ -488,17 +506,35 @@ function main(root: HTMLElement): void {
         if (badge) badge.hidden = !(ledsOn() && state.ledStatus?.night);
     }
 
+    let statusMisses = 0;
+    const trueNAS = window.UGREEN_NAS_VERSION === 'truenas';
+    const connection = dashboardConnection();
+    const foreground = () => document.visibilityState !== 'hidden' && document.hasFocus();
+    const connectionText: Record<DashboardState, string> = {
+        connecting: 'head.connecting', online: 'head.online', paused: 'head.paused',
+        reconnecting: 'head.reconnecting', delayed: 'head.delayed', offline: 'head.offline', auth: 'head.sign_in'
+    };
+
+    function paintConnectionBadge() {
+        const data = state.data;
+        const phase = trueNAS ? connection.state(Date.now(), window.UNCPoll.awake(), foreground())
+            : Boolean(data?.ok) && statusMisses < 3 ? 'online' : 'offline';
+        const stale = phase === 'online' && isStaleBundle(window.UGREEN_NAS_VERSION, data?.version);
+        const badge = q('#unc-online');
+        const key = stale ? 'head.reload' : connectionText[phase];
+        const text = tRaw(key);
+        if (badge.dataset.connection === key && badge.textContent === text) return;
+        badge.dataset.connection = key;
+        badge.dataset.i18n = key;
+        badge.textContent = text;
+        badge.classList.toggle('is-ok', phase === 'online' && !stale);
+        badge.classList.toggle('is-warn', stale || ['reconnecting', 'delayed', 'auth'].includes(phase));
+        badge.classList.toggle('is-bad', phase === 'offline');
+    }
+
     function renderHead() {
         const data = state.data;
-        const online = Boolean(data?.ok);
-        // An update replaced the backend under this open tab: the old page may misread it, so ask for a reload.
-        const stale = online && isStaleBundle(window.UGREEN_NAS_VERSION, data?.version);
-        const badge = q('#unc-online');
-
-        badge.textContent = stale ? t('head.reload') : online ? t('head.online') : t('head.offline');
-        badge.classList.toggle('is-ok', online && !stale);
-        badge.classList.toggle('is-warn', stale);
-        badge.classList.toggle('is-bad', !online);
+        paintConnectionBadge();
         renderNightBadge();
 
         if (!data?.ok) return;
@@ -679,6 +715,18 @@ function main(root: HTMLElement): void {
         return t(`mode.${id}_sub`, { cpu: first[0], case: first[1] });
     }
 
+    let pendingMode: Mode | undefined;
+
+    function paintModeSelection(): void {
+        // Keep the click visible during a telemetry refresh without treating it as saved.
+        const selected = pendingMode ?? state.data?.settings?.mode ?? 'standard';
+        qa<HTMLButtonElement>('#unc-modes [data-mode], #unc-modes-fans [data-mode]').forEach(button => {
+            const active = button.dataset.mode === selected;
+            button.classList.toggle('active', active);
+            button.setAttribute('aria-pressed', String(active));
+        });
+    }
+
     function modeTiles(mode: Mode, disabled: string): string {
         return MODES.map(
             m => `
@@ -708,6 +756,7 @@ function main(root: HTMLElement): void {
         hint.hidden = !hint.textContent;
 
         q('#unc-modes-fans').innerHTML = modeTiles(mode, disabled);
+        paintModeSelection();
         q('#unc-mode-note').textContent =
             mode === 'bios'
                 ? t('mode.hint_bios')
@@ -992,24 +1041,14 @@ function main(root: HTMLElement): void {
         if (!svg) return;
         const points = state.curves[kind];
         const { min, max } = CHART[kind];
-        // The chart is as wide as its card, drawn 1:1 so the text keeps its size.
-        const W = Math.round(svg.clientWidth) || 320;
-        const H = 200;
+        const ticks = rpmTicks(kind);
+        const geometry = curveGeometry(min, max, svg.clientWidth, ticks.length > 0);
+        const { W, H, L, R, T, B, x, y } = geometry;
         svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
         svg.dataset.w = String(W);
-        const L = 34;
-        const ticks = rpmTicks(kind);
-        const R = ticks.length ? 44 : 10;
-        const T = 24;
-        const B = 26;
-        const x = (temp: number): number => L + ((Math.max(min, Math.min(max, temp)) - min) / (max - min)) * (W - L - R);
-        const y = (pct: number): number => T + (1 - pct / 100) * (H - T - B);
-
-        let grid = '';
-        for (let pct = 0; pct <= 100; pct += 25) {
-            grid += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(pct)}" y2="${y(pct)}"/>`;
-            grid += `<text class="axis" x="${L - 6}" y="${y(pct) + 4}" text-anchor="end">${pct}%</text>`;
-        }
+        const draggable = canDragCurve();
+        svg.classList.toggle('can-drag-points', draggable);
+        let grid = curveGrid(geometry, kind === 'cpu' ? 20 : 10);
         if (!ticks.length && fanOfKind(kind) && !state.data?.calibration?.table) {
             grid += `<text class="axis hint" x="${L}" y="${T - 12}">${escapeHtml(t('curves.rpm_unmeasured'))}</text>`;
         }
@@ -1022,11 +1061,6 @@ function main(root: HTMLElement): void {
                 )
                 .join('');
         }
-        const step = kind === 'cpu' ? 20 : 10;
-        for (let temp = min; temp <= max; temp += step) {
-            grid += `<text class="axis" x="${x(temp)}" y="${H - 8}" text-anchor="middle">${temp}°</text>`;
-        }
-
         // The line runs flat to both edges, as the daemon holds the end values.
         const head = points[0];
         const tail = points[points.length - 1];
@@ -1091,7 +1125,8 @@ function main(root: HTMLElement): void {
             ${points.map(p => `<circle class="point${p.pct < floor ? ' clipped' : ''}" cx="${x(p.temp)}" cy="${y(p.pct)}" r="4"/>`).join('')}
             ${limit}
             ${minLabel}
-            ${marker}`;
+            ${marker}
+            ${draggable ? points.map((p, i) => `<circle class="point-hit" data-drag-point="${i}" cx="${x(p.temp)}" cy="${y(p.pct)}" r="12"><title>${p.temp} °C · ${p.pct}%</title></circle>`).join('') : ''}`;
 
         // Not blocking: a curve that ends below 100 % leaves the emergency limit as the only backstop.
         const last = points[points.length - 1];
@@ -1127,6 +1162,96 @@ function main(root: HTMLElement): void {
 
     const curvesEditable = () => state.data?.settings?.mode === 'custom' || state.arm;
 
+    const canDragCurve = (): boolean => curvesEditable() && !fanProbing() && !fanReadOnly();
+
+    function repaintCurveEdit(kind: Kind): void {
+        markDirty('curves', kind);
+        state.saveError.curves = '';
+        renderSaveBars();
+        drawChart(kind);
+        // CPU demand also affects the case graph when the fans help cool the CPU.
+        if (kind === 'cpu') drawChart('case');
+        paintMix();
+        paintRpm(kind);
+    }
+
+    function bindCurveDrag(svg: SVGSVGElement, kind: Kind): void {
+        let drag: {
+            id: number;
+            index: number;
+            point: CurvePoint;
+            temp: number;
+            pct: number;
+            x: number;
+            y: number;
+            clientX: number;
+            clientY: number;
+            moved: boolean;
+        } | null = null;
+        const { min, max } = CHART[kind];
+        const local = (event: PointerEvent): { x: number; y: number } | null => {
+            const matrix = svg.getScreenCTM();
+            if (!matrix) return null;
+            const point = svg.createSVGPoint();
+            point.x = event.clientX;
+            point.y = event.clientY;
+            // DOMPoint coordinates are getters on its prototype: spreading it drops x/y.
+            const { x, y } = point.matrixTransform(matrix.inverse());
+            return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
+        };
+        svg.addEventListener('pointerdown', event => {
+            if (drag || event.button !== 0 || !event.isPrimary || !canDragCurve()) return;
+            const hit = (event.target as Element).closest('[data-drag-point]');
+            if (!hit) return;
+            const index = Number(hit.getAttribute('data-drag-point'));
+            const point = state.curves[kind][index];
+            const pos = local(event);
+            if (!point || !pos) return;
+            // Capture on the stable SVG, not the circle that drawChart replaces.
+            svg.setPointerCapture(event.pointerId);
+            drag = { id: event.pointerId, index, point, temp: point.temp, pct: point.pct, ...pos, clientX: event.clientX, clientY: event.clientY, moved: false };
+            svg.classList.add('dragging-point');
+            event.preventDefault();
+        });
+        const finish = (event: PointerEvent): void => {
+            if (drag?.id !== event.pointerId) return;
+            drag = null;
+            svg.classList.remove('dragging-point');
+            if (svg.hasPointerCapture(event.pointerId)) svg.releasePointerCapture(event.pointerId);
+        };
+        svg.addEventListener('pointermove', event => {
+            if (!drag || drag.id !== event.pointerId) return;
+            if (!drag.moved && Math.hypot(event.clientX - drag.clientX, event.clientY - drag.clientY) < 3) return;
+            const { index, point } = drag;
+            const points = state.curves[kind];
+            if (!canDragCurve() || point !== points[index] || !svg.clientWidth) {
+                finish(event);
+                return;
+            }
+            const pos = local(event);
+            if (!pos) return;
+            const { W, H, L, R, T, B } = curveGeometry(min, max, svg.clientWidth, rpmTicks(kind).length > 0);
+            if (W <= L + R) return;
+            // Keep points in temperature order. Preserve an existing off-axis endpoint
+            // so a vertical drag alone cannot silently change its temperature.
+            const low = Math.max((points[index - 1]?.temp ?? -1) + 1, Math.min(min, drag.temp));
+            const high = Math.min((points[index + 1]?.temp ?? 121) - 1, Math.max(max, drag.temp));
+            const temp = low > high ? point.temp : Math.min(high, Math.max(low, Math.round(drag.temp + ((pos.x - drag.x) * (max - min)) / (W - L - R))));
+            const pct = Math.min(100, Math.max(0, Math.round(drag.pct - ((pos.y - drag.y) * 100) / (H - T - B))));
+            if (!Number.isFinite(temp) || !Number.isFinite(pct) || (temp === point.temp && pct === point.pct)) return;
+            drag.moved = true;
+            point.temp = temp;
+            point.pct = pct;
+            const box = q(`[data-curve="${kind}"] [data-points]`);
+            q<HTMLInputElement>(`[data-i="${index}"][data-field="temp"]`, box).value = String(temp);
+            q<HTMLInputElement>(`[data-i="${index}"][data-field="pct"]`, box).value = String(pct);
+            repaintCurveEdit(kind);
+        });
+        svg.addEventListener('pointerup', finish);
+        svg.addEventListener('pointercancel', finish);
+        svg.addEventListener('lostpointercapture', finish);
+    }
+
     function buildPoints(kind: Kind): void {
         const box = q(`[data-curve="${kind}"] [data-points]`);
         const lock = curvesEditable() ? '' : 'disabled';
@@ -1160,14 +1285,7 @@ function main(root: HTMLElement): void {
                 if (!Number.isFinite(value)) return;
                 const current = point();
                 if (current) current[field] = value;
-                markDirty('curves', kind);
-                state.saveError.curves = '';
-                renderSaveBars();
-                drawChart(kind);
-                // The CPU curve feeds the case chart when the case fans help cool the CPU.
-                if (kind === 'cpu') drawChart('case');
-                paintMix();
-                paintRpm(kind);
+                repaintCurveEdit(kind);
             });
         });
     }
@@ -1268,10 +1386,11 @@ function main(root: HTMLElement): void {
 
         if (calibFailed()) {
             const text = state.calibError || t('calib.aborted', { reason: tEnum(`calib.reason.${p?.reason}`, p?.reason ?? '') });
+            const recorded = !state.calibError && p?.time ? new Date(p.time * 1000).toLocaleString() : '';
 
             return note(
                 `
-                <p><strong>${escapeHtml(text)}</strong></p>
+                <p><strong>${escapeHtml(text)}</strong>${recorded ? ` <time class="unc-muted" datetime="${new Date(p!.time * 1000).toISOString()}">${escapeHtml(recorded)}</time>` : ''}</p>
                 <div>${button(t('calib.retry'), false)}</div>`,
                 { tone: 'bad', box: true, tag: 'div', attrs: 'role="alert"' }
             );
@@ -1587,7 +1706,7 @@ function main(root: HTMLElement): void {
         const input = q<HTMLInputElement>(`#unc-${field.id}`);
         setRangeFill(input);
         const value = Number(input.value);
-        q(`#unc-${field.id}-value`).textContent = field.key === 'nvme_offset' ? celsiusDeltaWith(value) : celsiusWith(value);
+        q(`#unc-${field.id}-value`).innerHTML = temperatureText( field.key === 'nvme_offset' ? celsiusDeltaWith(value) : celsiusWith(value));
     }
 
     function renderIgnoreList() {
@@ -1653,7 +1772,7 @@ function main(root: HTMLElement): void {
         const offset = Number(q<HTMLInputElement>('#unc-nvme-offset').value);
         const eff = nvme == null ? null : nvme - offset;
         const term = (name: string, value: string, cls = ''): string =>
-            `<span class="unc-eq-term ${cls}"><small>${escapeHtml(name)}</small><b>${escapeHtml(value)}</b></span>`;
+            `<span class="unc-eq-term ${cls}"><small>${escapeHtml(name)}</small><b>${temperatureText(value)}</b></span>`;
         const op = (sign: string): string => `<span class="unc-eq-op">${sign}</span>`;
         const drives = disk == null || (eff !== null && disk < eff);
 
@@ -1678,14 +1797,14 @@ function main(root: HTMLElement): void {
             ['nvme', nvme, diskCrit + offset, 'safety.now_no_nvme']
         ];
 
-        q('#unc-nvme-crit-value').textContent = degCompact(diskCrit + offset);
-        q('#unc-nvme-derived').textContent = t('safety.derived', { disk: deg(diskCrit), offset: degDelta(offset) });
+        q('#unc-nvme-crit-value').innerHTML = temperatureText(degCompact(diskCrit + offset));
+        q('#unc-nvme-derived').innerHTML = temperatureText(t('safety.derived', { disk: deg(diskCrit), offset: degDelta(offset) }));
         rows.forEach(([id, now, limit, none]) => {
             const reached = now != null && now >= limit;
             const near = now != null && limit - now <= 10;
             const live = q(`#unc-live-${id}`);
 
-            live.textContent = now == null ? t(none) : t(reached ? 'safety.reached' : 'safety.headroom', { temp: deg(now), gap: degDelta(limit - now) });
+            live.innerHTML = temperatureText(now == null ? t(none) : t(reached ? 'safety.reached' : 'safety.headroom', { temp: deg(now), gap: degDelta(limit - now) }));
             // An unreadable CPU puts the fans at 100 % too.
             live.classList.toggle('is-warn', reached || (id === 'cpu' && now == null));
             q(`#unc-meter-${id}`).innerHTML = meter(now == null ? 0 : Math.min(100, Math.round((now / limit) * 100)), reached ? 'bad' : near ? 'warn' : '');
@@ -1760,7 +1879,7 @@ function main(root: HTMLElement): void {
         renderModes();
         renderSystem();
         renderDevice();
-        feedback.render();
+        feedback?.render();
         renderCurves();
         renderSafety();
         drawFanModules();
@@ -1802,38 +1921,11 @@ function main(root: HTMLElement): void {
     const ramMB = (info: Partial<Info> | null | undefined): number =>
         (state.hw?.memory || []).reduce((sum, m) => sum + (m.size_mb > 0 ? m.size_mb : 0), 0) || (info?.memory_kb ? info.memory_kb / 1024 : 0);
 
-    const tempBadge = ({ text, level = '' }: { text: string; level?: string }): string => `<b class="unc-t${level ? ` ${level}` : ''}">${escapeHtml(text)}</b>`;
-
     const tempOf = (temp: number | null | undefined, kind: TempKind): string =>
         temp == null ? '' : tempBadge({ text: deg(temp), level: tempClass(temp, kind) });
 
     const standbyVal = (): SensorVal => ({ label: '', text: t('case.standby'), level: 'na' });
     const standbyBadge = () => tempBadge(standbyVal());
-
-    // A label (with icon, sub text) and a value. cls: is-stack (label over value), is-row (label left, value right),
-    // is-lg (big figure), is-end (right aligned). value is html; text and level make a tempBadge. after: html behind the value.
-    const statChip = ({
-        ico = '',
-        label = '',
-        sub = '',
-        value = '',
-        text = '',
-        level = '',
-        hint = '',
-        cls = '',
-        after = ''
-    }: {
-        ico?: string;
-        label?: string;
-        sub?: string;
-        value?: string;
-        text?: string;
-        level?: string;
-        hint?: string;
-        cls?: string;
-        after?: string;
-    }): string => `
-        <span class="unc-stat${cls ? ` ${cls}` : ''}"${hint ? ` title="${escapeHtml(hint)}"` : ''}>${label || ico ? `<small class="unc-muted">${ico ? glyph(ico) : ''}${escapeHtml(label)}${sub ? ` <em>${escapeHtml(sub)}</em>` : ''}</small>` : ''}${text ? tempBadge({ text, level }) : value}${after}</span>`;
 
     // Traffic level of a NIC (0 idle, 1 any, 2 from 1 MB/s, 3 from 50 MB/s), from the byte counters of the status poll.
     const netPrev = new Map<string, { rx: number; tx: number; t: number }>();
@@ -1868,19 +1960,12 @@ function main(root: HTMLElement): void {
         });
     }
 
-    const rj45 = (link: boolean, speed: number, nic = ''): string => `
-        <svg viewBox="0 0 56 52" class="rj ${link ? 'up' : ''}${netAct.get(nic) ? ` act-${netAct.get(nic)}` : ''}"${nic ? ` data-nic="${escapeHtml(nic)}"` : ''}>
-            <rect x="2" y="2" width="52" height="48" rx="3" class="shell"/>
-            <rect x="9" y="14" width="38" height="28" rx="2" class="tongue"/>
-            <path d="M14 14v8M20 14v8M26 14v8M32 14v8M38 14v8M44 14v8" class="pins"/>
-            <rect x="6" y="5" width="10" height="5" rx="1" class="led link"/>
-            <rect x="40" y="5" width="10" height="5" rx="1" class="led act ${speed >= 10000 ? 'fast' : ''}"/>
-        </svg>`;
+    const rj45 = (link: boolean, speed: number, nic = '') => jackHtml(link, speed, nic, netAct.get(nic));
 
     // Fan control the page may offer comes from the status (fan_caps); the case pictures also for the DXP4800 family,
     // drawn after the DXP4800 Plus; elsewhere the pages stay out of the way.
     const modelName = () => state.hw?.model || state.data?.info?.model || '';
-    const feedback = createFeedback({
+    const feedback = trueNAS ? undefined : createFeedback({
         root,
         api,
         t,
@@ -1938,14 +2023,14 @@ function main(root: HTMLElement): void {
     function renderDriveList(hw: Hardware): void {
         const bays = hw.bays || [];
 
-        q('#unc-drive-list').innerHTML = bays.some(b => b.present)
+        q('#unc-drive-list').innerHTML = bays.some(b => b.present || b.occupancy_unknown)
             ? `
             <div class="unc-dcards">${bays
                 .map(b =>
                     b.present
                         ? driveCard(b)
                         : `
-                <div class="unc-dcard empty"><div class="d-top"><b class="d-bay">${String(b.bay).padStart(2, '0')}</b>${pill({ text: t('case.empty_bay') })}</div></div>`
+                <div class="unc-dcard empty"><div class="d-top"><b class="d-bay">${String(b.bay).padStart(2, '0')}</b>${pill({ text: b.occupancy_unknown ? '—' : t('case.empty_bay') })}</div></div>`
                 )
                 .join('')}
             </div>`
@@ -1954,9 +2039,6 @@ function main(root: HTMLElement): void {
         const hint = caseModel(hw).m2Bays ? caseModel(hw).hint : undefined;
         if (hint) q('#unc-drive-list').insertAdjacentHTML('beforeend', `<p class="unc-note" data-i18n="${hint}">${escapeHtml(t(hint))}</p>`);
     }
-
-    const REAR_FAN_SVG =
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" class="ring"/><circle cx="12" cy="12" r="2"/><path d="M12 10c0-4 1-7 4-7 2 0 3 2 2 4l-4 3.5M14 12c4 0 7 1 7 4 0 2-2 3-4 2l-3.5-4M12 14c0 4-1 7-4 7-2 0-3-2-2-4l4-3.5M10 12c-4 0-7-1-7-4 0-2 2-3 4-2l3.5 4"/></svg>';
 
     const fanStalled = (fan: Fan | undefined): boolean => Boolean(fan) && Boolean(state.data?.running && fan && state.data.daemon?.stalled?.includes(fan.id));
 
@@ -1979,9 +2061,6 @@ function main(root: HTMLElement): void {
 
     // After a photo of the DXP6800 Pro.
     // One socket, one screw and one LAN port of the rear drawings; x and y are per cent of the picture.
-    const portHtml = (x: number, y: number, kind: SocketKind, label: string, cls = ''): string =>
-        `<div class="r-abs r-${cls || kind}" style="left:${x}%;top:${y}%">${SOCKET[kind]}<b>${label}</b></div>`;
-    const screwHtml = (x: number, y: number): string => `<i class="r-screw" style="left:${x}%;top:${y}%"></i>`;
     const lanHtml = (p: NetPort | undefined, x: number, y: number, label: string): string => {
         const up = Boolean(p && p.link);
 
@@ -2023,9 +2102,6 @@ function main(root: HTMLElement): void {
             </div>`;
     }
 
-    const BRAND_DOTS_SVG =
-        '<svg class="r-brand dots" viewBox="0 0 560 130" aria-label="UGREEN"><defs><pattern id="unc-dots" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.7"/></pattern></defs><text x="280" y="115" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="140" font-weight="500" textLength="540" lengthAdjust="spacingAndGlyphs" fill="url(#unc-dots)">UGREEN</text></svg>';
-
     // After a photo of the DXP4800 Plus.
     function rear4800Html(hw: Hardware, lanLabels: string[] = ['LAN 10G', 'LAN 2.5G']): string {
         if (caseModel(hw).lanAuto) lanLabels = hw.net.length > 1 ? ['LAN 2.5G', 'LAN 2.5G'] : ['LAN 2.5G'];
@@ -2035,25 +2111,7 @@ function main(root: HTMLElement): void {
             lanLabels.map(label => (label === 'LAN 10G' ? 10000 : 2500))
         );
         const lan = (n: number, x: number, y: number, label: string): string => lanHtml(ordered[n], x, y, label);
-        const port = portHtml;
-        const screw = screwHtml;
-
-        return `
-            <div class="unc-rear6800 unc-rear4800">
-                <div class="r-body"></div>
-                ${screw(5.1, 5.3)}${screw(94.8, 5.3)}${screw(5.1, 93.3)}${screw(94.8, 93.3)}
-                <div class="r-blende">
-                    <div class="r-fans">${rearFansHtml(1)}</div>
-                    <div class="r-mesh"></div>
-                    ${BRAND_DOTS_SVG}
-                </div>
-                ${port(16, 87.5, 'hdmi', 'HDMI')}
-                ${port(29.1, 87.5, 'usba', 'USB3.2')}
-                <div class="r-abs r-usb2" style="left:42.9%;top:83.9%">${SOCKET.usb2}<b>USB2.0</b>${SOCKET.usb2}<b>USB2.0</b></div>
-                ${lanLabels.length > 1 ? lan(1, 56.8, 84.6, lanLabels[1] ?? '') : ''}${lan(0, 70.7, 84.6, lanLabels[0] ?? '')}
-                ${port(79, 86.5, 'reset', 'RESET')}
-                ${port(86.5, 87.1, 'dc', t('case.dc'))}
-            </div>`;
+        return rear4800Shell(lanLabels, lan, rearFansHtml(1));
     }
 
     const rearKit = (hw: Hardware, ordered: NetPort[] = hw.net) => ({
@@ -2309,68 +2367,6 @@ function main(root: HTMLElement): void {
     }
 
     // After a photo of the DXP6800 Pro board; labels, sizes, temperatures and roles come from the system.
-    const goldFingers = (x: number, y: number, w: number, h: number, n: number, notchAt: number | null): string => {
-        const step = w / n;
-        let out = '';
-
-        for (let i = 0; i < n; i++) {
-            if (notchAt != null && i >= notchAt && i < notchAt + 2) continue;
-            out += `<rect x="${(x + i * step).toFixed(2)}" y="${y}" width="${(step * 0.62).toFixed(2)}" height="${h}" fill="#d9b44a"/>`;
-        }
-        return out;
-    };
-
-    const TEMP_COLOURS: Record<string, string> = { ok: '#22c55e', warm: '#f59e0b', hot: '#ef4444' };
-    const tempColour = (temp: number | null): string => TEMP_COLOURS[tempClass(temp, 'nvme')] || '#8b96a3';
-
-    function nvmeModule(L: number, H: number, ssd: Nvme, mirror = false): string {
-        const name = String(ssd.model || ssd.id)
-            .replace(/ SSD/, '')
-            .replace(/\s+/g, ' ')
-            .trim();
-        const size = fmtSize(ssd.size_bytes);
-        const fs = Math.min(H * 0.2, (L * (mirror ? 0.34 : 0.4)) / (Math.max(name.length, 1) * 0.58)).toFixed(1);
-        const mark = ssd.boot
-            ? `<rect x="${(L * 0.9 - 14).toFixed(1)}" y="${(H * 0.14).toFixed(1)}" width="14" height="14" rx="4" fill="#f15a2c"/><path d="M${(L * 0.9 - 10.5).toFixed(1)} ${(H * 0.14 + 3.5).toFixed(1)}v4.500a3.500 3.500 0 0 0 7 0V${(H * 0.14 + 3.5).toFixed(1)}" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round"/>`
-            : '';
-
-        // mirror: the connector sits on the right (the DXP4800 GT's slots); the drawing is flipped, the text is not.
-        const tx = mirror ? L * 0.16 + 2 : L * 0.42;
-        const flip = (inner: string): string => (mirror ? `<g transform="translate(${L} 0) scale(-1 1)">${inner}</g>` : inner);
-
-        return `${flip(`<rect width="${L}" height="${H}" rx="3" fill="#17394f" stroke="#2c6a8f" stroke-width="1.200"/>
-            ${goldFingers(1, H * 0.12, L * 0.085, H * 0.76, 9, 4)}
-            <rect x="${L * 0.095}" y="${H * 0.12}" width="2" height="${H * 0.76}" fill="#0f2535"/>
-            <rect x="${L * 0.14}" y="${H * 0.26}" width="${L * 0.12}" height="${H * 0.48}" rx="1.500" fill="#2a2f36" stroke="#4a5460" stroke-width=".8"/>
-            <rect x="${L * 0.28}" y="${H * 0.12}" width="${L * 0.11}" height="${H * 0.76}" rx="1.500" fill="#20252b" stroke="#3a424c" stroke-width=".8"/>
-            <rect x="${L * 0.4}" y="${H * 0.16}" width="${L * 0.44}" height="${H * 0.68}" rx="2" fill="#f1f3f5"/>
-            <circle cx="${L - 5}" cy="${H / 2}" r="${H * 0.17}" fill="#0b0d0f" stroke="#c9ced4" stroke-width="1.600"/>${mark}`)}
-            <text x="${tx}" y="${H * 0.42}" fill="#14181d" font-size="${fs}" font-weight="800">${escapeHtml(name)}</text>
-            <text x="${tx}" y="${H * 0.68}" fill="#4a5460" font-size="${(H * 0.15).toFixed(1)}">${escapeHtml(size)}</text>`;
-    }
-
-    function ramModule(L: number, H: number, mod: Dimm, connectorTop = false): string {
-        const speed = mod.configured_mt || mod.speed_mt;
-
-        return `<rect width="${L}" height="${H}" rx="3" fill="#1f6a43" stroke="#2f9a63" stroke-width="1.200"/>
-            ${goldFingers(1, H * (connectorTop ? 0.02 : 0.86), L - 2, H * 0.12, 64, 26)}
-            <circle cx="0" cy="${H * 0.42}" r="${H * 0.1}" fill="#0b0d0f"/><circle cx="${L}" cy="${H * 0.42}" r="${H * 0.1}" fill="#0b0d0f"/>
-            ${[0, 1, 2, 3].map(i => `<rect x="${L * 0.06 + i * L * 0.225}" y="${H * 0.12}" width="${L * 0.17}" height="${H * 0.46}" rx="1.500" fill="#14171a" stroke="#2b3036" stroke-width=".8"/>`).join('')}
-            <rect x="${L * 0.2}" y="${H * 0.3}" width="${L * 0.6}" height="${H * 0.3}" rx="2" fill="#f1f3f5"/>
-            <text x="${L * 0.22}" y="${H * 0.43}" fill="#14181d" font-size="${Math.max(8, H * 0.15).toFixed(1)}" font-weight="800">${escapeHtml(`${fmtRam(mod.size_mb)} ${mod.type}${speed ? ` · ${speed}` : ''}`)}</text>
-            <text x="${L * 0.22}" y="${H * 0.55}" fill="#4a5460" font-size="${Math.max(6, H * 0.11).toFixed(1)}">${escapeHtml(mod.manufacturer || '')}</text>`;
-    }
-
-    const place = (x: number, y: number, L: number, upright: boolean, inner: string): string =>
-        upright ? `<g transform="translate(${x} ${y + L}) rotate(-90)">${inner}</g>` : `<g transform="translate(${x} ${y})">${inner}</g>`;
-
-    const tempBadge6800 = (x: number, y: number, temp: number | null): string =>
-        temp == null
-            ? ''
-            : `<rect x="${x}" y="${y}" width="46" height="16" rx="8" fill="${tempColour(temp)}"/><text x="${x + 23}" y="${y + 11.5}" fill="#0b0e12" font-size="10.5" font-weight="800" text-anchor="middle">${degCompact(temp)}</text>`;
-    const boardText = (x: number, y: number, text: string): string =>
-        `<text x="${x}" y="${y}" style="fill:var(--bd-text)" font-size="11.5">${escapeHtml(text)}</text>`;
-
     // The two M.2 slots by number; an SSD of unknown slot ("m2", boards without a root-port map) takes the free one.
     const m2Drives = (hw: Hardware): [Nvme | undefined, Nvme | undefined] => {
         const loose = hw.nvme.filter(d => d.slot === 'm2');
@@ -2440,57 +2436,6 @@ function main(root: HTMLElement): void {
 
     // DXP4800 GT: the service panel on the underside (front at the left, as in the photos of the box): two SO-DIMM
     // sockets side by side (RAM 1 nearer the front), two M.2 slots stacked (M.2-1 above M.2-2), connectors on the right.
-    function inside4800gtHtml(hw: Hardware): string {
-        const ssd = (slot: string): Nvme | undefined => hw.nvme.find(d => d.slot === slot);
-        const memory = hw.memory;
-        const ox = 270;
-        const oy = 40;
-        const ram = (x: number, mod: Dimm | undefined, n: number): string => {
-            const filled = Boolean(mod?.size_mb);
-            const socket = `<rect x="${x}" y="30" width="86" height="292" rx="5" style="fill:var(--bd-sock);stroke:var(--bd-sockedge)" stroke-width="2"/><rect x="${x + 40}" y="298" width="6" height="16" rx="2" style="fill:var(--bd-sock2)"/><rect x="${x - 8}" y="60" width="8" height="30" rx="2" fill="#aeb6bf"/><rect x="${x + 86}" y="60" width="8" height="30" rx="2" fill="#aeb6bf"/>`;
-            const body = mod && filled ? place(x + 2, 34, 286, true, ramModule(286, 82, mod)) : '';
-            const sub = mod && filled ? `${fmtRam(mod.size_mb)} ${mod.type || ''}`.trim() : t('case.empty');
-
-            return `${socket}${body}${boardText(x, 342, t('case.ram_slot', { n }))}<text x="${x}" y="356" style="fill:var(--bd-text2)" font-size="11">${escapeHtml(sub)}</text>`;
-        };
-        const m2 = (y: number, drive: Nvme | undefined, n: number): string => {
-            const label = t('in.m2', { n });
-            const silk = `<text x="160" y="${y - 6}" style="fill:var(--bd-text2)" font-size="10">M.2 NVMe · PCIe Gen3 ×2</text>`;
-            const connector = `<rect x="432" y="${y + 14}" width="8" height="38" rx="2" fill="#aeb6bf"/>`;
-            if (!drive) {
-                return `${silk}${connector}<rect x="160" y="${y}" width="270" height="66" rx="3" fill="none" style="stroke:var(--bd-sockedge)" stroke-width="2" stroke-dasharray="6 5"/>${boardText(24, y + 38, t('in.slot_empty', { label }))}`;
-            }
-            const role = drive.boot ? t('nvme.boot') : ssdRoleText(drive.role);
-            const roleText = role.length > 21 ? `${role.slice(0, 20)}…` : role;
-
-            return `${silk}${connector}<g transform="translate(160 ${y})">${nvmeModule(270, 66, drive, true)}</g>${tempBadge6800(24, y + 4, drive.temp)}${boardText(24, y + 38, label)}${roleText ? boardText(24, y + 52, roleText) : ''}`;
-        };
-
-        return `
-            <svg class="unc-board-svg" viewBox="0 0 1000 640" role="img" aria-label="${escapeHtml(t('case.inside'))}">
-                <defs>
-                    <pattern id="unc-ribs" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" style="fill:var(--bd-ribA)"/><rect width="8" height="3.5" style="fill:var(--bd-ribB)"/></pattern>
-                </defs>
-                <rect x="10" y="10" width="980" height="620" rx="26" style="fill:var(--bd-g2);stroke:var(--bd-edge)" stroke-width="3"/>
-                <rect x="60" y="64" width="64" height="20" rx="10" style="fill:var(--bd-sock)"/><rect x="60" y="556" width="64" height="20" rx="10" style="fill:var(--bd-sock)"/>
-                <rect x="876" y="64" width="64" height="20" rx="10" style="fill:var(--bd-sock)"/><rect x="876" y="556" width="64" height="20" rx="10" style="fill:var(--bd-sock)"/>
-                <text x="30" y="324" style="fill:var(--bd-text2)" font-size="15" font-weight="700" transform="rotate(-90 30 324)" text-anchor="middle">${escapeHtml(t('in.front'))}</text>
-                <text x="972" y="324" style="fill:var(--bd-text2)" font-size="15" font-weight="700" transform="rotate(90 972 324)" text-anchor="middle">${escapeHtml(t('case.rear'))}</text>
-                <rect x="${ox - 6}" y="${oy - 6}" width="452" height="572" rx="8" style="fill:var(--bd-plate);stroke:var(--bd-edge)" stroke-width="2"/>
-                <rect x="${ox}" y="${oy}" width="440" height="560" rx="4" fill="url(#unc-ribs)"/>
-                <g transform="translate(${ox} ${oy})">
-                    <circle cx="418" cy="22" r="8" fill="#b87333"/><circle cx="418" cy="330" r="8" fill="#b87333"/><circle cx="22" cy="14" r="7" style="fill:var(--bd-sock2)"/>
-                    ${ram(40, memory[0], 1)}
-                    ${ram(150, memory[1], 2)}
-                    ${m2(384, ssd('m2-1'), 1)}
-                    ${m2(476, ssd('m2-2'), 2)}
-                </g>
-                <rect x="760" y="190" width="170" height="260" rx="8" style="fill:var(--bd-sock);stroke:var(--bd-sockedge)" stroke-width="2"/>
-                <text x="845" y="232" style="fill:var(--bd-ink)" font-size="22" font-weight="900" text-anchor="middle" letter-spacing="2">UGREEN</text>
-                <g style="fill:var(--bd-sockedge)"><rect x="780" y="260" width="130" height="6" rx="3"/><rect x="780" y="280" width="110" height="6" rx="3"/><rect x="780" y="300" width="130" height="6" rx="3"/><rect x="800" y="340" width="90" height="90" rx="6"/></g>
-            </svg>`;
-    }
-
     // SO-DIMM socket of the DXP2800 GT / DXP480T Plus bottom panel: lengthwise, label and size above it.
     const wideRam = (y: number, mod: Dimm | undefined, n: number): string => {
         const filled = Boolean(mod?.size_mb);
@@ -2904,7 +2849,8 @@ function main(root: HTMLElement): void {
             state.ledBays = Number(status.bays) || 0;
             paintDriveLedButton();
             state.ledStatus = status;
-            state.ledMisses = status.i2c_address ? 0 : (state.ledMisses || 0) + 1;
+            state.ledMisses =
+                status.i2c_address || (status.i2c_probe === 'unprobed' && Object.keys(all.leds || {}).length > 0) ? 0 : (state.ledMisses || 0) + 1;
             if (state.data) renderSystem();
             renderBanners();
             renderNightBadge();
@@ -3089,41 +3035,11 @@ function main(root: HTMLElement): void {
 
     const plausible = (value: number | null | undefined): number | null => (value != null && value >= -10 && value <= 125 ? value : null);
 
-    interface SensorVal {
-        label: string;
-        text: string;
-        level: string;
-    }
-
     const tempVal = (value: number | null | undefined, kind: TempKind, label = ''): SensorVal => {
         const temp = plausible(value);
 
         return { label, text: deg(temp), level: temp == null ? 'na' : tempClass(temp, kind) };
     };
-
-    function sensorRow({
-        ico,
-        name,
-        src = '',
-        badges = [],
-        vals,
-        title = ''
-    }: {
-        ico: string;
-        name: string;
-        src?: string;
-        badges?: string[];
-        vals: SensorVal[];
-        title?: string;
-    }): string {
-        return `
-            <div class="unc-sn-row ${vals.length > 1 ? 'multi' : ''}"${title ? ` title="${escapeHtml(title)}"` : ''}>
-                ${glyph(ico, 'lg')}
-                <span class="unc-sn-name"><strong>${escapeHtml(name)}</strong>${src ? `<small class="unc-muted">${escapeHtml(src)}</small>` : ''}</span>
-                <span class="unc-sn-badges">${badges.join('')}</span>
-                <span class="unc-sn-vals">${vals.map(v => statChip({ label: v.label, text: v.text, level: v.level, cls: 'is-stack is-end' })).join('')}</span>
-            </div>`;
-    }
 
     function sensorDevice(iconName: IconName, title: string, main: string, lines: string[], state: string, good: string | undefined): string {
         return `
@@ -3378,8 +3294,23 @@ function main(root: HTMLElement): void {
     // Only the newest request may write the state: a poll that started before a save would bring back the old settings.
     let loadSeq = 0;
 
+    async function probeDashboard(): Promise<DashboardProbe> {
+        const abort = new AbortController();
+        const timer = setTimeout(() => abort.abort(), 5000);
+        try {
+            // Same authenticated origin, but no PHP, hardware, or control socket.
+            const response = await fetch('cockpit.html', { method: 'HEAD', credentials: 'same-origin', cache: 'no-store', signal: abort.signal });
+            return response.status === 401 || response.status === 403 ? 'auth' : response.ok ? 'reachable' : 'unreachable';
+        } catch {
+            return 'unreachable';
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
     async function load(): Promise<void> {
         const seq = ++loadSeq;
+        const startedForeground = trueNAS && foreground();
         let data: StatusResponse | null;
 
         try {
@@ -3390,6 +3321,24 @@ function main(root: HTMLElement): void {
             data = null;
         }
         if (seq !== loadSeq) return;
+        if (!data?.ok) {
+            if (trueNAS) {
+                if (!window.UNCPoll.awake()) {
+                    paintConnectionBadge();
+                    return;
+                }
+                const result = await probeDashboard();
+                if (seq !== loadSeq) return;
+                connection.failure(result, startedForeground && foreground() && window.UNCPoll.awake());
+                paintConnectionBadge();
+            } else {
+                statusMisses++;
+                renderHead();
+            }
+            return;
+        }
+        statusMisses = 0;
+        if (trueNAS) connection.success(Date.now());
         if (data) {
             setTempUnit(data.settings?.ui_unit, data.settings?.ui_unit_both);
             q<HTMLSelectElement>('#unc-unit').value = tempUnit();
@@ -3446,9 +3395,9 @@ function main(root: HTMLElement): void {
         });
 
         ['#unc-modes', '#unc-modes-fans'].forEach(id =>
-            q(id).addEventListener('click', event => {
+            q(id).addEventListener('click', async event => {
                 const button = hit(event)?.closest<HTMLButtonElement>('[data-mode]');
-                if (!button || button.disabled) return;
+                if (!button || button.disabled || pendingMode || state.busy) return;
 
                 const mode = button.dataset.mode;
                 if (!isMode(mode)) return;
@@ -3456,7 +3405,19 @@ function main(root: HTMLElement): void {
                     if (!window.confirm(t('mode.discard_confirm'))) return;
                     discardCurves();
                 }
-                run(() => api.post('mode', { value: mode }), t('save.saved'));
+                pendingMode = mode;
+                paintModeSelection();
+                await run(async () => {
+                    try {
+                        await api.post('mode', { value: mode });
+                        // Commit the saved selection and invalidate reads started before the write.
+                        ++loadSeq;
+                        if (state.data?.settings) state.data.settings.mode = mode;
+                    } finally {
+                        pendingMode = undefined;
+                        renderModes();
+                    }
+                }, t('save.saved'), false);
             })
         );
 
@@ -3526,13 +3487,15 @@ function main(root: HTMLElement): void {
             renderCurves();
         });
 
-        qa('[data-chart]').forEach(svg =>
+        root.querySelectorAll<SVGSVGElement>('[data-chart]').forEach(svg => {
+            const kind = svg.closest<HTMLElement>('[data-curve]')?.dataset.curve;
+            if (kind !== 'cpu' && kind !== 'case') return;
+            bindCurveDrag(svg, kind);
             new ResizeObserver(() => {
-                const kind = svg.closest<HTMLElement>('[data-curve]')?.dataset.curve;
-                if (Math.round(svg.clientWidth) && svg.dataset.w !== String(Math.round(svg.clientWidth)) && (kind === 'cpu' || kind === 'case'))
-                    drawChart(kind);
-            }).observe(svg)
-        );
+                const width = Math.round(svg.clientWidth);
+                if (width && svg.dataset.w !== String(width)) drawChart(kind);
+            }).observe(svg);
+        });
 
         const caseCpu = q<HTMLInputElement>('#unc-case-cpu');
         caseCpu.addEventListener('change', () => {
@@ -3623,7 +3586,7 @@ function main(root: HTMLElement): void {
             );
         });
 
-        feedback.bind();
+        feedback?.bind();
         q('#unc-channel-to-next').addEventListener('click', () => switchChannel('next'));
         q('#unc-channel-to-stable').addEventListener('click', () => switchChannel('stable'));
 
@@ -3781,6 +3744,23 @@ function main(root: HTMLElement): void {
             () => (state.busy ? null : load()),
             () => (state.data?.calibration?.progress?.state === 'running' ? 3000 : LIVE.includes(state.view) ? 5000 : 15000)
         );
+        if (trueNAS) {
+            // Never turn background time into a series of foreground connection failures.
+            window.addEventListener('blur', () => {
+                connection.resetForegroundFailures();
+                paintConnectionBadge();
+            });
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'hidden') connection.resetForegroundFailures();
+                paintConnectionBadge();
+                if (foreground() && !state.busy) polls.status?.poke();
+            });
+            window.addEventListener('focus', () => {
+                paintConnectionBadge();
+                if (!state.busy) polls.status?.poke();
+            });
+            setInterval(paintConnectionBadge, 1000);
+        }
         polls.hardware = window.UNCPoll.every(() => (state.busy ? null : loadHardware()), 60000, decor);
         polls.leds = window.UNCPoll.every(() => (state.busy ? null : loadLeds().then(paintLedsNow)), LED_POLL_MS, decor);
     }

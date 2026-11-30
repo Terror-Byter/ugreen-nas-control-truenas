@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 )
@@ -132,7 +131,7 @@ func ApplyModelLimits(c Config, model string) Config {
 }
 
 // The confirmed fan map of a probe model. Without a valid one, fan control stays off.
-var fanMapPath = envOr("UGREEN_FAN_MAP", filepath.Join(filepath.Dir(configPath), "fan_map.json"))
+var fanMapPath = envOr("UGREEN_FAN_MAP", platformSettingsPath("fan_map.json"))
 
 // FanMap is the file /boot/config/plugins/ugreen-nas-control/fan_map.json.
 type FanMap struct {

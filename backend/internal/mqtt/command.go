@@ -46,6 +46,7 @@ const (
 // commander validates and carries out commands. run is how a program is started (replaced in tests).
 type commander struct {
 	cfg     Config
+	plan    func(command) ([]job, string)
 	updates func() []Update
 	// containers returns the names of the containers that were created from an image.
 	containers func(image string) ([]string, error)
@@ -122,71 +123,79 @@ func (c *commander) handle(raw []byte, now time.Time) (res cmdResult, after func
 	}
 
 	var jobs []job
-	switch cmd.Cmd {
-	case "reboot", "shutdown":
-		if !c.cfg.Control {
-			return reject("remote control is switched off")
+	if c.plan != nil {
+		var bad string
+		jobs, bad = c.plan(cmd)
+		if bad != "" {
+			return reject(bad)
 		}
-		prog := []string{powerdownBin}
-		if cmd.Cmd == "reboot" {
-			prog = append(prog, "-r")
-		}
-		jobs = []job{{cmd.Cmd, prog}}
-	case "update":
-		switch cmd.Target {
-		case "plugin":
-			if !c.cfg.ControlUpdates {
-				return reject("updates from the display are switched off")
+	} else {
+		switch cmd.Cmd {
+		case "reboot", "shutdown":
+			if !c.cfg.Control {
+				return reject("remote control is switched off")
 			}
-			file := ""
-			for _, u := range c.updates() {
-				if u.Kind == "plugin" && u.Name == cmd.Name {
-					file = u.File
+			prog := []string{powerdownBin}
+			if cmd.Cmd == "reboot" {
+				prog = append(prog, "-r")
+			}
+			jobs = []job{{cmd.Cmd, prog}}
+		case "update":
+			switch cmd.Target {
+			case "plugin":
+				if !c.cfg.ControlUpdates {
+					return reject("updates from the display are switched off")
 				}
-			}
-			if strings.HasPrefix(cmd.Name, "-") || file == "" || filepath.Base(file) != file {
-				return reject("no such update")
-			}
-			jobs = []job{{cmd.Name, []string{pluginBin, "update", file}}}
-		case "container", "containers":
-			if !c.cfg.ControlContainers {
-				return reject("container updates from the display are switched off")
-			}
-			var images []string
-			for _, u := range c.updates() {
-				if u.Kind != "container" {
-					continue
-				}
-				if cmd.Target == "containers" || u.Name == cmd.Name {
-					images = append(images, u.Name)
-				}
-			}
-			if len(images) == 0 {
-				return reject("no such update")
-			}
-			seen := map[string]bool{}
-			for _, img := range images {
-				js, bad := c.containerJobs(img)
-				if bad != "" {
-					return reject(bad)
-				}
-				for _, j := range js {
-					if !seen[j.label] {
-						seen[j.label] = true
-						jobs = append(jobs, j)
+				file := ""
+				for _, u := range c.updates() {
+					if u.Kind == "plugin" && u.Name == cmd.Name {
+						file = u.File
 					}
 				}
-			}
-			if len(jobs) == 0 {
-				return reject("no container found for that image")
+				if strings.HasPrefix(cmd.Name, "-") || file == "" || filepath.Base(file) != file {
+					return reject("no such update")
+				}
+				jobs = []job{{cmd.Name, []string{pluginBin, "update", file}}}
+			case "container", "containers":
+				if !c.cfg.ControlContainers {
+					return reject("container updates from the display are switched off")
+				}
+				var images []string
+				for _, u := range c.updates() {
+					if u.Kind != "container" {
+						continue
+					}
+					if cmd.Target == "containers" || u.Name == cmd.Name {
+						images = append(images, u.Name)
+					}
+				}
+				if len(images) == 0 {
+					return reject("no such update")
+				}
+				seen := map[string]bool{}
+				for _, img := range images {
+					js, bad := c.containerJobs(img)
+					if bad != "" {
+						return reject(bad)
+					}
+					for _, j := range js {
+						if !seen[j.label] {
+							seen[j.label] = true
+							jobs = append(jobs, j)
+						}
+					}
+				}
+				if len(jobs) == 0 {
+					return reject("no container found for that image")
+				}
+			default:
+				return reject("only plugin and container updates can be installed this way")
 			}
 		default:
-			return reject("only plugin and container updates can be installed this way")
+			return reject("unknown command")
 		}
-	default:
-		return reject("unknown command")
-	}
 
+	}
 	// Only an accepted command uses up its nonce: a refused one (switched off, too fast) was never carried out.
 	c.seen[cmd.Nonce] = now
 	c.lastC = now

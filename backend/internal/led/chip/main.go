@@ -270,13 +270,36 @@ func (c *cli) run(args []string) int {
 	return 0
 }
 
+var errStateMismatch = errors.New("controller readback did not match the requested LED state")
+
 func changeVerified(b ledBus, name string, id, command byte, params [4]byte) error {
+	err := changeAndVerify(b, b.change, name, id, command, params)
+	// Some GT firmware acknowledges the historical little-endian frame without
+	// applying it. Only a verified mismatch permits the vendor checksum fallback;
+	// transport/read errors and other models must retain their existing behavior.
+	if getLayout() != "gt" || !errors.Is(err, errStateMismatch) {
+		return err
+	}
+	fallback, ok := b.(interface {
+		changeGTBigEndian(byte, byte, [4]byte) error
+	})
+	if !ok {
+		return err
+	}
+	err = changeAndVerify(b, fallback.changeGTBigEndian, name, id, command, params)
+	if !errors.Is(err, errStateMismatch) {
+		return err
+	}
+	return recoverGTStartup(b, name, id, command, params)
+}
+
+func changeAndVerify(b ledBus, change func(byte, byte, [4]byte) error, name string, id, command byte, params [4]byte) error {
 	verify := getLayout() == "gt"
 	for attempt := range retries {
 		if attempt > 0 {
 			backoff(attempt)
 		}
-		if err := b.change(id, command, params); err != nil {
+		if err := change(id, command, params); err != nil {
 			return err
 		}
 		if !verify {
@@ -308,7 +331,7 @@ func changeVerified(b ledBus, name string, id, command byte, params [4]byte) err
 			return nil
 		}
 	}
-	return errors.New("controller readback did not match the requested LED state")
+	return errStateMismatch
 }
 
 // runScan handles "scan [all [--include-display]]". With all, graphics (display) buses are listed as skipped

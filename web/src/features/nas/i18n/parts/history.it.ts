@@ -1,11 +1,16 @@
 import type { historyEn } from './history.en';
 
 export const historyIt: Record<keyof typeof historyEn, string> = {
+    'hist.inspect': 'Tocca o punta un grafico per i valori esatti. Con il grafico selezionato, usa le frecce, Inizio o Fine; Esc nasconde la lettura.',
     'nav.history': 'Cronologia',
     'hist.sub': 'Cosa ha fatto ogni ventola e quale sorgente ne ha determinato la velocità.',
     'hist.title': 'Cronologia delle ventole',
     'hist.note':
         'Conservata solo nella memoria del servizio ventole: non viene scritto nulla sulla chiavetta flash. La cronologia riparte al riavvio del servizio.',
+    'hist.passive_note': 'Il monitoraggio passivo conserva le letture delle ventole in RAM fino al riavvio del NAS.',
+    'hist.passive_summary': '{name}, da {min} a {max} giri/min. Ultima lettura alle {time}, {rpm} giri/min.',
+    'hist.passive_latest': 'Ultima lettura alle {time}',
+    'hist.passive_empty': 'Nessuna lettura passiva registrata in questo periodo.',
     'hist.since': 'Registrazione dalle {time}',
     'hist.range': 'Intervallo',
     'hist.range_1h': '1 ora',
@@ -48,6 +53,7 @@ export const historyIt: Record<keyof typeof historyEn, string> = {
     'hist.mod.quiet': 'Limite delle ore silenziose',
     'hist.mod.mover': 'Il mover aumenta la velocità',
     'hist.mod.parity': 'Il controllo della parità aumenta la velocità',
+    'hist.mod.pool_scan': 'ZFS scrub/resilver',
     'hist.mod.job': 'Il mover o il controllo della parità aumenta la velocità',
     'hist.mod.floor': 'Velocità minima',
     'hist.mod.shape': 'Rampa o banda morta',

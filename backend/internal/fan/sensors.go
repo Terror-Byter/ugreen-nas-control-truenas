@@ -55,6 +55,7 @@ type Sensors struct {
 	NIC       []NICTemp `json:"nic"`
 	GPU       *int      `json:"gpu"`
 	Disks     []Disk    `json:"disks"`
+	HDDInput  []Disk    `json:"-"`     // optional dedicated input; never changes automatic or emergency control
 	Board     *int      `json:"board"` // mainboard temperature of the fan controller (EC, CS201x); never the ACPI zone
 	// ACPI is the acpitz zone. On UGREEN boards it holds a fixed BIOS value (about 28 °C, model reports #165, #266), so it
 	// is no measurement: shown as raw data only, never a fan input.
@@ -210,7 +211,8 @@ func ReadSensors() Sensors {
 		}
 	}
 
-	s.Disks = readDisks(disksINI)
+	s.Disks = platformDisks(disksINI)
+	s.HDDInput = platformHDDInput(disksINI)
 	return s
 }
 

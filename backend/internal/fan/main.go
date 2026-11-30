@@ -43,6 +43,7 @@ func usage() {
   status              fans, temperatures and system info (JSON)
   history [1h|24h]    fan speeds, temperatures and what drove them, kept in the daemon's RAM (JSON)
   info                system info only, no hardware access (JSON)
+  ui-config           effective fan settings for host UI adapters, no hardware access (JSON)
   conflicts           other fan and LED tools that can drive the same chips (JSON, read only)
   hardware            RAM, NVMe, disk bays, network ports; read only (JSON)
   inputs              fan input choices with readings (JSON, scripts are not run)
@@ -152,6 +153,11 @@ func Main() {
 	}
 
 	switch os.Args[1] {
+	case "ui-config":
+		view := uiConfig(LoadConfig(configPath))
+		view["calibration"] = readCalibStatus()
+		printJSON(view)
+
 	case "info":
 		printJSON(ReadInfo())
 

@@ -15,7 +15,7 @@ import (
 
 // powerACRecordPath keeps what `power-on-ac set` last sent. The GT cannot be read back, so this is the only answer
 // there; on other models it is shown next to the value read.
-var powerACRecordPath = envOr("UGREEN_FAN_POWER_AC", "/boot/config/plugins/ugreen-nas-control/power_ac.json")
+var powerACRecordPath = envOr("UGREEN_FAN_POWER_AC", platformPowerACRecord)
 
 var errACUsage = errors.New("usage: power-on-ac [set on|off|last [--force]]")
 

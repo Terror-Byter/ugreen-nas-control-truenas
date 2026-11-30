@@ -26,9 +26,10 @@ const (
 	ModShape                       // deadband, kick-start or a ramp holds it away from the curve
 	ModEmergency                   // emergency: 100 %
 	ModMissing                     // the configured input was missing (fallback or hold)
+	ModPoolScan                    // native ZFS scrub/resilver raised it
 )
 
-var jobMod = map[string]uint8{"mover": ModMover, "parity": ModParity}
+var jobMod = map[string]uint8{"mover": ModMover, "parity": ModParity, "pool_scan": ModPoolScan}
 
 // Drive: Source names the input, Temp is its value in °C (nil: no temperature), Mods the modifiers.
 type Drive struct {

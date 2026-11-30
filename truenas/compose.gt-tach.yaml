@@ -1,0 +1,9 @@
+# Merge with compose.yaml when the GT host collector is available.
+services:
+  monitor:
+    volumes:
+      - type: bind
+        source: /run/ugreen-nas-monitor
+        target: /host/run/ugreen-nas-monitor
+        read_only: true
+        bind: { create_host_path: true }

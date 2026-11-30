@@ -14,7 +14,7 @@ import (
 
 // Run is `ugreen-nas-fan publish`: it publishes until SIGTERM or SIGINT.
 func Run() error {
-	cfg := LoadConfig(fan.ConfigPath())
+	cfg := platformConfig(LoadConfig(fan.ConfigPath()))
 	if !cfg.Enabled {
 		return fmt.Errorf("MQTT is switched off in the settings")
 	}
@@ -24,8 +24,10 @@ func Run() error {
 
 	prefix := "ugreen-nas/" + cfg.Name + "/"
 	col := newCollector()
+	platformCollector(col)
 	cmdr := &commander{cfg: cfg, run: execRun, containers: dockerContainers, delay: time.Second,
-		updates: func() []Update { return readUpdates(pluginsBoot, pluginsFresh, dockerStatus, unraidCheck) }}
+		updates: platformUpdates}
+	platformCommander(cmdr)
 
 	cl := &client{
 		addr: dialAddr(cfg.Host, cfg.Port), useTLS: cfg.TLS, user: cfg.User, pass: cfg.Pass,
@@ -49,9 +51,11 @@ func Run() error {
 		}
 	}
 	var lastMu sync.Mutex
+	var slowAt time.Time
 	cl.onConnect = func() {
 		lastMu.Lock()
 		last = map[string][]byte{}
+		slowAt = time.Time{}
 		lastMu.Unlock()
 		_ = cl.publish(prefix+"availability", []byte("online"), true)
 		if cfg.Control || cfg.ControlUpdates || cfg.ControlContainers {
@@ -84,16 +88,15 @@ func Run() error {
 
 	tick := time.NewTicker(cfg.Interval)
 	defer tick.Stop()
-	var slowAt time.Time
 	for {
 		now := time.Now()
 		lastMu.Lock()
-		send("state", col.state(now), true)
+		send("state", platformState(col.state(now)), true)
 		if now.Sub(slowAt) >= time.Minute || slowAt.IsZero() {
 			slowAt = now
-			send("updates", readUpdates(pluginsBoot, pluginsFresh, dockerStatus, unraidCheck), true)
+			send("updates", platformUpdates(), true)
 		}
-		send("notifications", readNotifications(notifyDir, now), true)
+		send("notifications", platformNotifications(now), true)
 		lastMu.Unlock()
 
 		select {

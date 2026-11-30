@@ -188,7 +188,7 @@ func confirmedMap(t *testing.T, chip string, ids ...string) {
 
 func TestCS201xOffWithoutConfirmedMap(t *testing.T) {
 	old := fanMapPath
-	defer func() { fanMapPath = old }()
+	t.Cleanup(func() { fanMapPath = old })
 	fanMapPath = filepath.Join(t.TempDir(), "none.json")
 	if _, err := DetectCS201x(newFakeCS(), "DXP2800 GT"); err == nil {
 		t.Fatal("opened without a confirmation")

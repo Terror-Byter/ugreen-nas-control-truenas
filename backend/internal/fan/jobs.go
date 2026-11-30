@@ -20,9 +20,10 @@ import (
 //   - /var/run/mover.pid: written by /usr/local/sbin/mover; stale after a crash, so the pid must be alive and a mover.
 //     Without the file `pgrep -x mover` decides.
 
-type JobStatus struct{ Mover, Parity bool }
+type JobStatus struct{ Mover, Parity, PoolScan bool }
 
 type jobProbe struct {
+	nativePath                        string
 	mdstat, varIni, moverPID, procDir string
 	alive                             func(pid int) bool
 	pgrep                             func() bool
@@ -44,17 +45,21 @@ func pgrepMover() bool {
 
 func newJobProbe() *jobProbe {
 	return &jobProbe{
-		mdstat:   envOr("UGREEN_FAN_MDSTAT", "/proc/mdstat"),
-		varIni:   envOr("UGREEN_FAN_VARINI", "/var/local/emhttp/var.ini"),
-		moverPID: envOr("UGREEN_FAN_MOVER_PID", "/var/run/mover.pid"),
-		procDir:  "/proc",
-		alive:    pidAlive,
-		pgrep:    pgrepMover,
+		nativePath: envOr("UGREEN_FAN_POOL_STATUS", platformPoolStatus),
+		mdstat:     envOr("UGREEN_FAN_MDSTAT", "/proc/mdstat"),
+		varIni:     envOr("UGREEN_FAN_VARINI", "/var/local/emhttp/var.ini"),
+		moverPID:   envOr("UGREEN_FAN_MOVER_PID", "/var/run/mover.pid"),
+		procDir:    "/proc",
+		alive:      pidAlive,
+		pgrep:      pgrepMover,
 	}
 }
 
 // Status is the cached state; want says which jobs the config cares about (the others are not even looked at).
 func (p *jobProbe) Status(now time.Time, wantMover, wantParity bool) JobStatus {
+	if p.nativePath != "" {
+		return JobStatus{PoolScan: wantParity && nativePoolScanning(p.nativePath, now)}
+	}
 	if d := now.Sub(p.at); !p.at.IsZero() && d >= 0 && d < jobTTL {
 		return p.last
 	}

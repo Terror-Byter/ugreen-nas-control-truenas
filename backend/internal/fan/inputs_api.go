@@ -105,6 +105,9 @@ func ListInputs(ctx context.Context, r *Registry, c Config, s Sensors) InputsRep
 		add(InputSpec{Kind: "disk_max"}, "hottest drive")
 		add(InputSpec{Kind: "disk_avg"}, "average of the drives")
 	}
+	if len(s.HDDInput) > 0 {
+		add(InputSpec{Kind: "hdd"}, "HDD (hottest)")
+	}
 	if len(s.NVMe) > 0 {
 		add(InputSpec{Kind: "nvme"}, "NVMe")
 	}
@@ -175,7 +178,7 @@ func scriptNamesOf(in InputSpec) []string {
 // inputTestGap: the least time between two test runs of one script (a fresh process per click, so the stamp is a file).
 const inputTestGap = 2 * time.Second
 
-var inputTestDir = envOr("UGREEN_INPUT_TEST_DIR", "/var/run")
+var inputTestDir = envOr("UGREEN_INPUT_TEST_DIR", platformInputTestDir)
 
 // rateLimitTest refuses a script test that follows another within inputTestGap; otherwise it stamps the script.
 func rateLimitTest(now time.Time, name string) error {

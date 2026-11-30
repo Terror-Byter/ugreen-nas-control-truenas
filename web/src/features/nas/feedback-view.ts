@@ -173,7 +173,7 @@ export function createFeedback(ctx: FeedbackCtx) {
         return {
             kind,
             model: s.result?.model.name || ctx.product() || 'unknown',
-            versions: `Unraid ${v.unraid || '?'}, plugin ${v.plugin || '?'}, kernel ${v.kernel || '?'}`,
+            versions: `${v.unraid.startsWith('TrueNAS') ? '' : 'Unraid '}${v.unraid || '?'}, plugin ${v.plugin || '?'}, kernel ${v.kernel || '?'}`,
             caps: feedbackCaps(ctx.product()),
             answers: s.answers,
             summary: s.result?.summary ?? '',

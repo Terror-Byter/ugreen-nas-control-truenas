@@ -3,6 +3,13 @@ import type { ApiFailure } from './contract';
 export type Param = string | number | boolean;
 export type Params = Record<string, Param | undefined>;
 
+/** A host port may supply the API transport while keeping the original page and its contracts. */
+export type PlatformTransport = (base: string, params: Params, post: boolean, maxAge: number) => Promise<unknown>;
+let platformTransport: PlatformTransport | undefined;
+export function setPlatformTransport(transport: PlatformTransport): void {
+    platformTransport = transport;
+}
+
 export interface ClientConfig<Get extends object = object> {
     base: string;
     csrf: () => string;
@@ -25,6 +32,17 @@ export function createClient<Get extends object, Post extends object, Reply exte
     const failed = config.failed ?? ((failure, status) => failure.error || httpStatus(status));
 
     async function send<R>(params: Params, post: boolean, maxAge: number): Promise<R> {
+        if (platformTransport) {
+            if (post) window.UNCPoll.invalidate();
+            try {
+                const data = await platformTransport(config.base, params, post, maxAge);
+                if (typeof data !== 'object' || data === null) throw new Error(badResponse(502));
+                if ((data as Partial<ApiFailure>).ok === false) throw new Error(failed(data as ApiFailure, 409));
+                return data as R;
+            } finally {
+                if (post) window.UNCPoll.invalidate();
+            }
+        }
         const options: RequestInit = { credentials: 'same-origin' };
         let url = config.base;
         const entries = Object.entries(params).filter((entry): entry is [string, Param] => entry[1] !== undefined);

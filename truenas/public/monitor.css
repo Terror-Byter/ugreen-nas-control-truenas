@@ -1,0 +1,1164 @@
+* {
+    box-sizing: border-box;
+}
+body {
+    margin: 0;
+    background: #0e1217;
+    color: #eef2f6;
+    font-family: system-ui, sans-serif;
+}
+#monitor {
+    display: block;
+    max-width: 1140px;
+    min-height: 100vh;
+    margin: auto;
+    padding: clamp(16px, 4vw, 48px);
+    border: 0;
+}
+#monitor header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+#monitor h1 {
+    margin: 2px 0;
+    font-size: 1.85rem;
+}
+#monitor h2 {
+    margin: 0 0 20px;
+}
+#sample,
+#case-note {
+    color: var(--unc-muted);
+}
+#monitor .panels {
+    display: grid;
+    align-items: start;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 16px;
+}
+#case .unc-nas {
+    width: 100%;
+}
+#case .unc-nbay.empty {
+    opacity: 1;
+}
+#case .unc-pled,
+#case .bar {
+    visibility: hidden;
+}
+#readings {
+    display: grid;
+    gap: 12px;
+}
+@media (max-width: 740px) {
+    #monitor .panels {
+        grid-template-columns: 1fr;
+    }
+}
+
+#case .reported {
+    visibility: visible;
+    box-shadow: none;
+}
+#monitor details {
+    margin-top: 12px;
+}
+#monitor summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+#monitor details[open] > summary {
+    margin-bottom: 12px;
+}
+#monitor .board-svg svg,
+#monitor #history .unc-hist-svg {
+    width: 100%;
+    height: auto;
+}
+#monitor .monitor-line {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5em;
+    padding: 0.35em 0;
+}
+
+body:has(#monitor[data-theme='light']) {
+    background: #f4f6f9;
+    color: #1b232c;
+}
+#monitor .display-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+}
+#monitor .display-options label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+#leds table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: start;
+    font-variant-numeric: tabular-nums;
+}
+#leds th,
+#leds td {
+    padding: 0.4em 0.25em;
+    text-align: start;
+    border-bottom: 1px solid var(--unc-border);
+}
+#leds thead th,
+#leds small {
+    color: var(--unc-muted);
+}
+#leds code {
+    white-space: nowrap;
+}
+#leds .led-swatch {
+    display: inline-block;
+    width: 0.8em;
+    height: 0.8em;
+    border: 1px solid var(--unc-muted);
+    margin-inline-end: 0.3em;
+    border-radius: 50%;
+}
+
+/* TrueNAS uses the upstream application shell without the Unraid host frame. */
+#monitor.tn-shell,
+.tn-shell {
+    display: grid;
+    grid-template-columns: 232px minmax(0, 1fr);
+    max-width: none;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    border: 0;
+    border-radius: 0;
+    font-size: 14px;
+    background: var(--unc-bg);
+    color: var(--unc-text);
+}
+.tn-shell [hidden] {
+    display: none !important;
+}
+.tn-side {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    padding: 24px 14px;
+    border-right: 1px solid var(--unc-border);
+}
+.tn-side .unc-brand {
+    text-decoration: none;
+    color: var(--unc-text);
+    padding: 0 10px 20px;
+}
+.tn-side .unc-brand small {
+    display: block;
+    color: var(--unc-muted);
+    margin-top: 5px;
+    font-size: 11px;
+}
+.tn-nav-group {
+    text-transform: uppercase;
+    letter-spacing: 0.13em;
+    color: var(--unc-muted);
+    font-size: 10px;
+    font-weight: 700;
+    margin: 20px 10px 8px;
+}
+.tn-side nav {
+    display: block;
+}
+.tn-side nav a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 13px;
+    border-radius: 8px;
+    color: var(--unc-text);
+    text-decoration: none;
+}
+.tn-side nav a:hover {
+    background: var(--unc-card-2);
+}
+.tn-side nav a.active {
+    background: linear-gradient(var(--unc-accent), var(--unc-accent-2));
+    color: white;
+}
+.tn-side svg,
+.tn-fan > svg,
+#overview-cooling h2 svg {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+}
+.tn-content {
+    padding: 24px;
+    min-width: 0;
+}
+#monitor .tn-heading img,
+#monitor .tn-heading strong {
+    display: none;
+}
+#monitor h1,
+.tn-content > h1 {
+    font-size: 24px;
+    margin: 0 0 8px;
+}
+#monitor h2 {
+    font-size: 16px;
+    margin-bottom: 18px;
+}
+#sample {
+    margin: 0 0 20px;
+}
+#monitor .panels {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    align-items: stretch;
+}
+#monitor[data-page='case'] .panels {
+    grid-template-columns: 1fr;
+}
+#monitor[data-page='overview'] #case-card > details {
+    display: none;
+}
+#case {
+    max-width: 520px;
+    margin: 18px auto;
+}
+#case-card {
+    min-width: 0;
+}
+.tn-summary {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 16px;
+    margin-top: 16px;
+}
+.tn-summary > :last-child {
+    grid-column: 1 / -1;
+}
+.tn-summary p {
+    margin: 10px 0 18px;
+}
+.tn-fans {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+.tn-fan {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--unc-card-2);
+    border: 1px solid var(--unc-border);
+    border-radius: 9px;
+    padding: 14px 12px;
+}
+.tn-fan > svg {
+    color: var(--unc-accent);
+    width: 28px;
+    height: 28px;
+}
+.tn-fan b {
+    margin-left: auto;
+    font-size: 21px;
+    white-space: nowrap;
+}
+.tn-fan small {
+    color: var(--unc-muted);
+    display: block;
+    font-size: 11px;
+    font-weight: 400;
+    margin-top: 4px;
+}
+.tn-fan b small {
+    display: inline;
+}
+.tn-temps {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 22px 0;
+    margin: 18px 0;
+    border-block: 1px solid var(--unc-border);
+}
+.tn-temps small {
+    display: block;
+    color: var(--unc-muted);
+}
+.tn-temps strong {
+    font-size: 20px;
+}
+.tn-presets {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+}
+.tn-presets a {
+    text-align: center;
+    text-decoration: none;
+    padding: 18px 8px;
+    border: 1px solid var(--unc-border);
+    border-radius: 8px;
+    background: var(--unc-card-2);
+    color: var(--unc-text);
+    font-weight: 600;
+}
+.tn-presets a.selected {
+    background: #182b42;
+    border-color: var(--unc-accent);
+    color: #9bc4ff;
+}
+.tn-muted {
+    color: var(--unc-muted);
+    font-size: 12px;
+    margin-top: 14px !important;
+}
+.tn-card-links {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 28px;
+}
+.tn-content > section,
+.tn-content > details {
+    margin-top: 16px;
+}
+.tn-content input:not([type='checkbox']):not([type='range']):not([type='color']),
+.tn-content select,
+.tn-content textarea {
+    background: var(--unc-card-2);
+    color: var(--unc-text);
+    border: 1px solid var(--unc-border);
+    border-radius: 6px;
+    padding: 8px;
+    max-width: 100%;
+}
+.tn-content textarea {
+    width: 100%;
+    min-height: 130px;
+}
+.tn-content button {
+    background: var(--unc-card-2);
+    color: var(--unc-text);
+    border: 1px solid var(--unc-border);
+    border-radius: 6px;
+    padding: 9px 14px;
+    margin: 6px 4px 6px 0;
+    cursor: pointer;
+}
+.tn-content button:hover {
+    border-color: var(--unc-accent);
+}
+.tn-content button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+.tn-content label {
+    line-height: 1.7;
+}
+.tn-content fieldset {
+    border: 1px solid var(--unc-border);
+    border-radius: 8px;
+    margin-block: 14px;
+    padding: 16px;
+}
+@media (max-width: 1150px) {
+    .tn-fans {
+        grid-template-columns: 1fr;
+    }
+}
+@media (max-width: 900px) {
+    #monitor .panels,
+    .tn-summary {
+        grid-template-columns: 1fr;
+    }
+}
+@media (max-width: 900px) {
+    #monitor.tn-shell,
+    .tn-shell {
+        grid-template-columns: 1fr;
+    }
+    .tn-side {
+        position: static;
+        height: auto;
+        padding: 12px;
+        border-right: 0;
+    }
+    .tn-side .unc-brand {
+        padding-bottom: 8px;
+    }
+    .tn-side nav {
+        display: flex;
+        overflow-x: auto;
+        gap: 5px;
+    }
+    .tn-side nav a {
+        flex-shrink: 0;
+        padding: 10px;
+    }
+    .tn-nav-group {
+        display: none;
+    }
+    .tn-content {
+        padding: 16px;
+    }
+}
+
+#led-form-fields,
+#fan-form-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 12px 24px;
+    margin: 16px 0;
+}
+#led-form-fields label,
+#fan-form-fields label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    padding: 12px;
+    background: var(--unc-card-2);
+    border: 1px solid var(--unc-border);
+    border-radius: 8px;
+}
+#led-form-fields input[type='range'] {
+    display: block;
+    width: 100%;
+    accent-color: var(--unc-accent);
+}
+#led-form-fields input[type='color'] {
+    display: block;
+    width: 64px;
+    height: 36px;
+    border: 0;
+    margin-top: 8px;
+}
+.tn-content pre {
+    overflow-x: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+#overview-cooling .unc-fantile {
+    min-width: 0;
+}
+#overview-cooling .unc-fantile-text {
+    min-width: 0;
+}
+#overview-cooling .unc-fantile > .unc-ico {
+    color: var(--unc-accent);
+}
+
+#overview-cooling .tn-fans {
+    grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+}
+#overview-cooling .unc-fantile-text span {
+    overflow-wrap: anywhere;
+}
+#overview-case-foot .unc-m2 {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+#overview-case-foot .tn-nvme {
+    display: inline-flex;
+    gap: 6px;
+    align-items: baseline;
+}
+
+#led-preview {
+    max-width: 520px;
+    margin: 16px auto;
+}
+#led-preview .unc-nbay.empty {
+    opacity: 1;
+}
+#led-preview .bar,
+#led-preview .unc-pled {
+    visibility: visible;
+}
+
+#fan-form-fields {
+    display: block;
+}
+.tn-fan-section {
+    margin-bottom: 16px;
+}
+.tn-field-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 12px;
+}
+#curve-chart .point {
+    cursor: grab;
+    touch-action: none;
+}
+#curve-chart .point:focus-visible {
+    outline: none;
+    stroke: var(--unc-text);
+    stroke-width: 3;
+}
+#curve-points > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin: 8px 0;
+}
+#curve-points input {
+    width: 90px;
+}
+
+.tn-content label:not(.unc-chipcheck) > input[type='checkbox'] {
+    appearance: auto;
+    width: 16px;
+    height: 16px;
+    margin-right: 7px;
+    vertical-align: middle;
+    accent-color: var(--unc-accent);
+}
+.tn-sensor-picker .unc-chipcheck {
+    margin: 6px 6px 6px 0;
+}
+.tn-sensor-picker small {
+    display: block;
+}
+#admin-connection {
+    color: var(--unc-muted);
+    font-size: 12px;
+}
+#admin-connection[data-state='offline'] {
+    color: #ffb347;
+}
+.tn-led-workspace {
+    display: grid;
+    grid-template-columns: minmax(280px, 0.8fr) minmax(340px, 1.2fr);
+    gap: 18px;
+    align-items: start;
+}
+.tn-led-preview-card {
+    position: sticky;
+    top: 16px;
+}
+#led-form-fields {
+    display: block;
+}
+#led-form-fields .tn-led-group {
+    margin: 0 0 12px;
+    padding: 16px;
+}
+#led-form-fields .tn-led-group > label {
+    margin-top: 10px;
+    padding: 8px;
+}
+.tn-led-channel-links {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: 12px;
+}
+.tn-save-dock {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    background: var(--unc-card);
+    border: 1px solid var(--unc-border);
+    border-radius: 8px;
+}
+@media (max-width: 1100px) {
+    .tn-led-workspace {
+        grid-template-columns: 1fr;
+    }
+    .tn-led-preview-card {
+        position: static;
+    }
+}
+/* Clip the shell without creating a scroll container that breaks sticky panels. */
+.tn-shell {
+    overflow: clip;
+}
+#led-form-fields section.tn-led-group {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+#led-form-fields .tn-led-group > .unc-card-head,
+#led-form-fields .tn-led-group > h2,
+#led-form-fields .tn-led-group > summary {
+    grid-column: 1 / -1;
+}
+@media (max-width: 600px) {
+    #led-form-fields section.tn-led-group {
+        grid-template-columns: 1fr;
+    }
+}
+.tn-calibration {
+    margin-block: 16px;
+}
+.tn-calibration-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+.tn-calibration-table th,
+.tn-calibration-table td {
+    text-align: left;
+    padding: 7px 12px;
+    border-bottom: 1px solid var(--unc-border);
+}
+#curve-points .unc-rpm {
+    min-width: 130px;
+    color: var(--unc-muted);
+}
+
+/* Match upstream overview breakpoints to available content width, not the window.
+   The persistent sidebar consumes 230px even in a split-screen browser. */
+#monitor .tn-content {
+    container: tn-overview / inline-size;
+}
+#overview-cooling {
+    min-width: 0;
+}
+#overview-cooling .unc-fantile-text span {
+    overflow-wrap: normal;
+}
+.tn-temps {
+    flex-wrap: wrap;
+}
+.tn-temps strong {
+    white-space: nowrap;
+}
+.tn-presets {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.tn-presets a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+}
+.tn-presets a svg {
+    width: 18px;
+    height: 18px;
+}
+@container tn-overview (max-width: 1000px) {
+    #monitor .panels {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+@container tn-overview (max-width: 640px) {
+    .tn-summary {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+@container tn-overview (max-width: 360px) {
+    .tn-presets {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    #overview-cooling .unc-fantile {
+        flex-wrap: wrap;
+    }
+}
+
+.tn-fan-sections {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 16px;
+}
+.tn-fan-sections button {
+    margin: 0;
+}
+#fan-curves,
+#fan-calibration,
+.tn-fan-section {
+    scroll-margin-block: 16px;
+}
+#fan-calibration {
+    margin-block: 20px;
+}
+
+/* Admin cards and save controls fit narrow content areas without clipping. */
+.tn-mode-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+.tn-mode-cards button {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+}
+.tn-mode-cards button svg {
+    width: 22px;
+    height: 22px;
+}
+.tn-mode-cards button[aria-pressed='true'] {
+    border-color: var(--unc-accent);
+    background: var(--unc-accent-soft, #192a40);
+}
+#fan-save-dock {
+    flex-wrap: wrap;
+}
+#fan-save-dock > span {
+    flex: 1 1 220px;
+}
+#fan-flow {
+    min-width: 0;
+}
+#fan-flow .unc-stepper-tab {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+    .tn-mode-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    #fan-save-dock {
+        position: static;
+    }
+    #fan-save-dock button {
+        flex: 1 1 130px;
+        min-width: 0;
+        white-space: normal;
+    }
+    #curve-points > div {
+        flex-wrap: wrap;
+    }
+}
+.tn-preset-curves {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+.tn-preset-curves article {
+    min-width: 0;
+}
+.tn-preset-curves ul {
+    padding-left: 20px;
+    overflow-wrap: anywhere;
+}
+.tn-requested-curve {
+    fill: none;
+    stroke: var(--unc-muted, #93a1b0);
+    stroke-width: 2;
+    stroke-dasharray: 5 4;
+}
+#curve-points .unc-rpm {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+@media (max-width: 1000px) {
+    .tn-preset-curves {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+.tn-source-samples {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.tn-source-chip {
+    border: 1px solid var(--unc-border);
+    border-radius: 6px;
+    padding: 5px 8px;
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+.tn-source-chip.is-driving {
+    border-color: var(--unc-accent);
+}
+.tn-measured-duty {
+    stroke: var(--unc-text);
+    stroke-width: 1.5;
+    stroke-dasharray: 2 4;
+}
+.tn-source-target {
+    fill: var(--unc-accent);
+    stroke: var(--unc-text);
+    stroke-width: 1.5;
+}
+.tn-mixed-target {
+    stroke: var(--unc-accent);
+    stroke-width: 2;
+    stroke-dasharray: 8 4;
+}
+
+/* Match the upstream grouped fan forms, with a separate read-only recovery pane. */
+.tn-script-editor {
+    margin-top: 20px;
+}
+.tn-script-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    margin-top: 16px;
+}
+.tn-script-panel {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--unc-border);
+    border-radius: 8px;
+    background: var(--unc-surface, transparent);
+}
+.tn-script-panel h4 {
+    margin: 0 0 16px;
+}
+.tn-script-field {
+    display: grid;
+    gap: 6px;
+    margin: 12px 0;
+}
+.tn-script-field > span {
+    font-weight: 600;
+}
+.tn-script-panel input,
+.tn-script-panel select,
+.tn-script-panel textarea {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+.tn-script-panel textarea {
+    font-family: ui-monospace, monospace;
+    resize: vertical;
+}
+.tn-script-panel p {
+    overflow-wrap: anywhere;
+}
+.tn-script-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0;
+}
+.tn-script-actions button {
+    margin: 0;
+    white-space: normal;
+}
+@media (max-width: 1100px) {
+    .tn-script-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Upstream fan-inputs.css groups keep each fan's source and missing policy together. */
+.tn-fan-group {
+    display: grid;
+    align-content: start;
+    gap: var(--sp-4, 12px);
+    min-width: 0;
+}
+.tn-fan-group > * {
+    margin: 0;
+}
+.tn-fan-group h3 {
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--unc-border);
+}
+.tn-fan-group input:not([type='checkbox']),
+.tn-fan-group select {
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.tn-script-editor {
+    container: tn-scripts / inline-size;
+}
+@container tn-scripts (max-width: 760px) {
+    .tn-script-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+.tn-retention {
+    border-top: 1px solid var(--unc-border);
+    padding-top: 16px;
+    margin-top: 16px;
+}
+.tn-retention-confirm {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 12px 0;
+}
+.tn-retention-confirm input {
+    width: auto;
+    flex: 0 0 auto;
+    margin-top: 4px;
+}
+@media (max-width: 600px) {
+    .tn-script-panel {
+        padding: 12px;
+    }
+    .tn-script-actions button {
+        flex: 1 1 140px;
+        min-width: 0;
+    }
+    .tn-script-grid {
+        gap: 12px;
+    }
+    .tn-retention-confirm {
+        font-size: 13px;
+    }
+}
+
+/* Separate touch targets avoid ambiguous taps on tightly clustered points. */
+.tn-point-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-block: 10px;
+}
+.tn-point-picker button {
+    min-width: 44px;
+    min-height: 44px;
+    margin: 0;
+}
+.tn-point-picker button[aria-pressed='true'] {
+    border-color: var(--unc-accent);
+    background: var(--unc-accent-soft, #192a40);
+}
+#curve-chart .point.is-selected {
+    stroke: var(--unc-accent);
+    stroke-width: 3;
+    fill: var(--unc-text);
+}
+
+/* Passive plots use a cropped viewBox; excluded source lanes must not bleed into headers. */
+#monitor #history .unc-hist-svg {
+    overflow: hidden;
+}
+@media (max-width: 600px) {
+    #history > .unc-card {
+        padding: 12px;
+    }
+}
+
+/* History uses available space without squeezing individual fan plots. */
+#history .unc-hist-body {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+    align-items: start;
+}
+#history .unc-hist-body > details {
+    grid-column: 1 / -1;
+}
+#history .unc-hist-tip {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+#history .unc-hist-plot:focus-visible {
+    outline: 2px solid var(--unc-accent);
+    outline-offset: 3px;
+}
+
+.tn-skip {
+    position: fixed;
+    top: -100px;
+    left: 12px;
+    z-index: 1000;
+    padding: 12px 18px;
+    background: var(--unc-card);
+    color: var(--unc-text);
+    border: 2px solid var(--unc-accent);
+    border-radius: 8px;
+}
+.tn-skip:focus {
+    top: 12px;
+}
+
+#history .unc-hist {
+    grid-template-columns: minmax(0, 1fr);
+}
+#history .unc-hist > *,
+#history .unc-hist-group {
+    min-width: 0;
+}
+#history .unc-hist-key {
+    white-space: normal;
+}
+
+/* The routed history page already contains its own card and heading. */
+#monitor[data-page='history'] #history-panel {
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+#monitor[data-page='history'] #history-panel > summary {
+    display: none;
+}
+
+.tn-content > section > label {
+    display: block;
+    margin-block: 12px;
+}
+.tn-settings-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 16px 24px;
+    margin-block: 20px;
+}
+.tn-settings-grid > label {
+    display: block;
+    min-width: 0;
+}
+.tn-settings-grid input:not([type='checkbox']) {
+    display: block;
+    width: 100%;
+}
+.tn-content input:focus-visible,
+.tn-content select:focus-visible,
+.tn-content textarea:focus-visible,
+.tn-content button:focus-visible {
+    outline: 2px solid var(--unc-accent);
+    outline-offset: 2px;
+}
+@media (pointer: coarse) {
+    .tn-content button,
+    .tn-content select,
+    .tn-content input:not([type='checkbox']):not([type='color']) {
+        min-height: 44px;
+    }
+}
+
+.tn-choice-chips [role='group'] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-block: 6px;
+}
+.tn-choice-chips button {
+    min-width: 44px;
+    min-height: 44px;
+    margin: 0;
+}
+.tn-choice-chips button[aria-pressed='true'] {
+    background: var(--unc-accent);
+    color: #fff;
+    border-color: var(--unc-accent);
+}
+.tn-choice-chips details {
+    font-size: 12px;
+}
+
+.tn-disk-health {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-block: 8px;
+    border-bottom: 1px solid var(--unc-border);
+}
+.tn-disk-health span {
+    overflow-wrap: anywhere;
+}
+
+.tn-profile-files {
+    margin-block: 16px;
+    padding: 16px;
+    border: 1px solid var(--unc-border);
+    border-radius: 8px;
+}
+.tn-profile-files label {
+    display: block;
+}
+.tn-profile-files input[type='file'] {
+    display: block;
+    width: 100%;
+    margin-block: 8px;
+}
+
+.tn-shell[data-theme='light'] #admin-connection[data-state='offline'] {
+    color: #92400e;
+}
+
+.tn-field-help {
+    display: block;
+    color: var(--unc-muted);
+    font-size: 0.85em;
+    font-weight: normal;
+    margin: 4px 0 8px;
+}
+
+@media (max-width: 900px) {
+    .tn-save-dock {
+        position: static;
+        flex-wrap: wrap;
+    }
+    #fan-save-dock {
+        position: static;
+        gap: 8px;
+    }
+    #fan-save-dock > span {
+        flex-basis: 100%;
+    }
+    #fan-save-dock button {
+        flex: 1 1 100px;
+        min-width: 0;
+        margin: 0;
+        white-space: normal;
+    }
+}
+
+/* Keep the complete front strip inside very small chassis previews. */
+@container (max-width: 320px) {
+    .tn-shell .unc-hero .unc-nas-front {
+        gap: 1.5cqi;
+        font-size: 1.6cqi;
+    }
+    .tn-shell .unc-hero .unc-nas-front .speeds {
+        gap: 1cqi;
+        font-size: 2cqi;
+    }
+    .tn-shell .unc-hero .unc-nas-front .brand {
+        font-size: 2.4cqi;
+        letter-spacing: 0.12em;
+    }
+    .tn-shell .unc-hero .unc-front-ports {
+        gap: 1.5cqi;
+    }
+    .tn-shell .unc-hero .unc-front-ports .unc-socket svg {
+        width: 6.4cqi;
+    }
+    .tn-shell .unc-hero .unc-front-ports .unc-socket.sd svg {
+        width: 8.6cqi;
+    }
+    .tn-shell .unc-hero .unc-front-ports .unc-socket small {
+        font-size: 1.5cqi;
+    }
+    .tn-shell .unc-hero .unc-pled {
+        width: 3cqi;
+    }
+}
+
+/* Use the same temperature numerals as the main dashboard. */
+#monitor {
+    --unc-temperature-text: #f59e0b;
+}
+#monitor[data-theme='light'] {
+    --unc-temperature-text: #855100;
+}
+#monitor .unc-temperature-value {
+    color: var(--unc-temperature-text);
+    fill: var(--unc-temperature-text);
+}
+#monitor .unc-temperature-chip {
+    fill: none;
+}

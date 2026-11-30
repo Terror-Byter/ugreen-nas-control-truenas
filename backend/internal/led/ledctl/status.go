@@ -280,14 +280,17 @@ func (c *Ctl) dxp480tApply() int {
 	return 1
 }
 
-func (c *Ctl) status() int {
+func (c *Ctl) status() int { return c.statusView(true) }
+
+// statusView(false) reads runtime/configuration files only, without probing the LED chip.
+func (c *Ctl) statusView(probeHardware bool) int {
 	bus, found := "", "failed"
 	rejected := false
 
 	// One failed probe (the controller did not answer while the daemon or an effect was
 	// writing) is not "no controller": ask up to three times, then fall back to the bus
 	// that answered within the last 10 minutes.
-	for range 3 {
+	for attempt := 0; probeHardware && attempt < 3; attempt++ {
 		probe, rc := c.toolOut(false, "probe")
 		if rc == 0 {
 			if m := busI2CRe.FindStringSubmatch(probe); m != nil {
@@ -414,12 +417,19 @@ func (c *Ctl) status() int {
 		if rejected {
 			p("  \"i2c_probe\": \"rejected\",\n")
 			p("  \"i2c_error\": \"%s\",\n", chip.RejectedMessage)
+		} else if !probeHardware {
+			p("  \"i2c_probe\": \"unprobed\",\n")
 		} else {
 			p("  \"i2c_probe\": \"failed\",\n")
 		}
 	}
 	p("  \"leds\": ")
-	sb.WriteString(c.listJSON())
+	if probeHardware {
+		sb.WriteString(c.listJSON())
+	} else {
+		// Model outputs, not a claim that a controller has answered this request.
+		p("[\"%s\"]\n", strings.Join(c.leds, "\",\""))
+	}
 	p("}\n")
 	c.out("%s", sb.String())
 	return 0

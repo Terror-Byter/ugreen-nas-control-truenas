@@ -7,6 +7,7 @@ export const inputsEn = {
     'inputs.kind_disk_max': 'Hottest drive',
     'inputs.kind_disk_avg': 'Average of drives',
     'inputs.kind_nvme': 'NVMe',
+    'inputs.kind_hdd': 'HDD (hottest)',
     'inputs.kind_gpu': 'GPU',
     'inputs.kind_hba': 'SAS/RAID controller (HBA)',
     'inputs.kind_nic': 'Network {name}',

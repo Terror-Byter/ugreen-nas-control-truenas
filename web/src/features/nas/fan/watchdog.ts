@@ -22,6 +22,7 @@ registerFanModule({
             body.innerHTML = ctx.ui.emptyText(ctx.t('watchdog.none'));
             return;
         }
+        const firmwareRecovery = status.watchdog?.recovery === 'firmware_reboot';
         const pill = ctx.ui.pill({
             tone: TONES[state],
             ico: state === 'armed' ? 'check' : state === 'action_needed' ? 'alert' : '',
@@ -29,10 +30,13 @@ registerFanModule({
         });
         const hint =
             state === 'action_needed' ? ctx.ui.note(escapeHtml(ctx.t('watchdog.hint_action')), { tone: 'warn', box: true, tag: 'div', ico: 'alert' }) : '';
+        const recover = state === 'off' && firmwareRecovery
+            ? ctx.ui.note(escapeHtml(ctx.tRaw('watchdog.hint_rearm')), { tone: 'plain', box: true, tag: 'div' })
+            : '';
         const kill =
             state === 'armed' || state === 'action_needed'
                 ? ctx.ui.note(escapeHtml(ctx.t('watchdog.hint_kill')), { tone: 'plain', box: true, tag: 'div' })
                 : '';
-        body.innerHTML = `<div class="unc-fan-tools-status">${pill}</div>${hint}${kill}`;
+        body.innerHTML = `<div class="unc-fan-tools-status">${pill}</div>${hint}${recover}${kill}`;
     }
 });

@@ -1716,12 +1716,13 @@
     },
     "body": {
       "ok": true,
+      "host_os": "unraid",
       "model": "DXP6800 Pro",
       "bays": 6,
       "pwm": ["pwm1", "pwm2"],
       "backlight": false
     },
-    "raw": "{\"ok\":true,\"model\":\"DXP6800 Pro\",\"bays\":6,\"pwm\":[\"pwm1\",\"pwm2\"],\"backlight\":false}",
+    "raw": "{\"ok\":true,\"host_os\":\"unraid\",\"model\":\"DXP6800 Pro\",\"bays\":6,\"pwm\":[\"pwm1\",\"pwm2\"],\"backlight\":false}",
     "calls": [
       {
         "tool": "fan",
@@ -1770,10 +1771,11 @@
     },
     "body": {
       "ok": true,
+      "host_os": "unraid",
       "error": "x",
       "model": "m"
     },
-    "raw": "{\"ok\":true,\"error\":\"x\",\"model\":\"m\"}",
+    "raw": "{\"ok\":true,\"host_os\":\"unraid\",\"error\":\"x\",\"model\":\"m\"}",
     "calls": [
       {
         "tool": "fan",

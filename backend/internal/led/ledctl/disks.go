@@ -104,6 +104,9 @@ func tempColor(temp, hot, maxT int64) string {
 // disksLoad reads Unraid's view of every device from one pass over disks.ini. The first
 // section of a device wins.
 func (c *Ctl) disksLoad() {
+	if c.nativeDisksLoad() {
+		return
+	}
 	c.disks = map[string]string{}
 	defer c.unassignedStandbyLoad()
 	var name, device, status, spundown, temp, errs, rot, warn, crit, id string
@@ -235,6 +238,9 @@ func field(words []string, n int, def string) string {
 
 // syncStateLoad reads a running parity check/rebuild from var.ini.
 func (c *Ctl) syncStateLoad() {
+	if c.nativeSyncLoad() {
+		return
+	}
 	c.syncSt = syncState{}
 	lines, ok := readLines(c.Env.VarINI)
 	if !ok {
@@ -461,7 +467,7 @@ func (c *Ctl) bayDevice(bay int) string {
 
 func isErrorStatus(s string) bool {
 	switch s {
-	case "DISK_INVALID", "DISK_DSBL", "DISK_DSBL_NEW", "DISK_WRONG", "DISK_NP_MISSING":
+	case "DEGRADED", "FAULTED", "OFFLINE", "UNAVAIL", "REMOVED", "DISK_INVALID", "DISK_DSBL", "DISK_DSBL_NEW", "DISK_WRONG", "DISK_NP_MISSING":
 		return true
 	}
 	return false
@@ -473,6 +479,9 @@ var leadingDigits = regexp.MustCompile(`^[0-9]+`)
 // read/write error count: "5=0 187=0 197=0 198=0 failed=0 errors=0".
 // 188 (Command_Timeout) is left out: Seagate reports raw values like "0 0 0".
 func (c *Ctl) smartNow(slot, errs string) string {
+	if c.Env.NativeStatus != "" {
+		return c.nativeSmart(slot)
+	}
 	path := c.Env.SmartDir + "/" + slot
 	if !isReadable(path) {
 		return "5=0 187=0 197=0 198=0 failed=0 errors=" + errs
@@ -540,6 +549,9 @@ func smartWarnings(now, ack string) string {
 // smartBad: a disk's SMART values rose above what was acknowledged (slot, errors, Unraid id).
 func (c *Ctl) smartBad(slot, errs, id string) bool {
 	now := c.smartNow(slot, errs)
+	if c.Env.NativeStatus != "" && !nativeIdentity.MatchString(id) {
+		return smartWarnings(now, "") != ""
+	}
 	return smartWarnings(now, c.cfg["smart_ack_"+sanitizeKey(id)]) != ""
 }
 
@@ -587,6 +599,9 @@ func (c *Ctl) baysJSON() {
 			if slot != "" {
 				now = c.smartNow(slot, errs)
 				key = sanitizeKey("smart_ack_" + field(w, 9, "-"))
+				if c.Env.NativeStatus != "" && !nativeIdentity.MatchString(field(w, 9, "-")) {
+					key = ""
+				}
 				warnings = smartWarnings(now, c.cfg[key])
 			}
 		}
@@ -598,8 +613,12 @@ func (c *Ctl) baysJSON() {
 		if bay > 1 {
 			sb.WriteString(",")
 		}
-		fmt.Fprintf(&sb, `{"bay":%d,"led":"disk%d","device":"%s","serial":"%s","slot":"%s","status":"%s","error":%t,"standby":%t,"temp":%s,"errors":%s,"temp_hot":%s,"temp_max":%s,"smart_now":"%s","smart_key":"%s","smart_warnings":"%s"}`,
+		fmt.Fprintf(&sb, `{"bay":%d,"led":"disk%d","device":"%s","serial":"%s","slot":"%s","status":"%s","error":%t,"standby":%t,"temp":%s,"errors":%s,"temp_hot":%s,"temp_max":%s,"smart_now":"%s","smart_key":"%s","smart_warnings":"%s"`,
 			bay, bay, dev, serial, slot, status, isErrorStatus(status), c.diskStandby(dev), tempJSON, errs, hot, maxT, now, key, warnings)
+		if c.Env.NativeStatus != "" {
+			sb.WriteString(`,"standby_known":false`)
+		}
+		sb.WriteString("}")
 	}
 	sb.WriteString("]\n")
 	c.out("%s", sb.String())

@@ -101,6 +101,7 @@ test('tempRange pads to whole 10 degrees and keeps at least 20 degrees', () => {
 
 test('modNames lists what applies, emergency first', () => {
     expect(modNames(0)).toEqual([]);
+    expect(modNames(MOD.pool_scan)).toEqual(['pool_scan']);
     expect(modNames(MOD.quiet | MOD.emergency | MOD.floor)).toEqual(['emergency', 'floor', 'quiet']);
 });
 

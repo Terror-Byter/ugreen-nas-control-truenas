@@ -28,11 +28,13 @@ var rainbowPeriods = []time.Duration{
 }
 
 const (
-	hueStep            = 10
-	temperaturePeriod  = 5 * time.Second
-	idleRecheckPeriod  = time.Second
-	defaultHwmonRoot   = "/sys/class/hwmon"
-	defaultSysBlockDir = "/sys/block"
+	hueStep                 = 10
+	temperaturePeriod       = 5 * time.Second
+	temperatureFadeDuration = 1500 * time.Millisecond
+	temperatureFramePeriod  = 150 * time.Millisecond
+	idleRecheckPeriod       = time.Second
+	defaultHwmonRoot        = "/sys/class/hwmon"
+	defaultSysBlockDir      = "/sys/block"
 )
 
 func hsv(hue float64) rgb {
@@ -93,6 +95,40 @@ func mix(a, b byte, t float64) byte {
 	return byte(math.Round(float64(a) + (float64(b)-float64(a))*t))
 }
 
+func mixRGB(a, b rgb, t float64) rgb {
+	return rgb{mix(a.r, b.r, t), mix(a.g, b.g, t), mix(a.b, b.b, t)}
+}
+
+// Keep the sensor polling cadence, but crossfade successive samples on the output.
+type temperatureFade struct {
+	from, target rgb
+	start        time.Time
+	initialized  bool
+}
+
+func (f *temperatureFade) frame(now time.Time) (rgb, bool) {
+	fraction := float64(now.Sub(f.start)) / float64(temperatureFadeDuration)
+	if fraction >= 1 || f.from == f.target {
+		return f.target, false
+	}
+	fraction = max(0, fraction)
+	// Smoothstep eases into and out of changes without changing the palette.
+	fraction = fraction * fraction * (3 - 2*fraction)
+	return mixRGB(f.from, f.target, fraction), true
+}
+
+func (f *temperatureFade) retarget(now time.Time, target rgb) {
+	if !f.initialized {
+		f.from, f.target, f.initialized = target, target, true
+		return
+	}
+	if target == f.target {
+		return
+	}
+	f.from, _ = f.frame(now)
+	f.target, f.start = target, now
+}
+
 func temperatureColor(celsius float64) rgb {
 	if celsius <= tempStops[0].celsius {
 		return tempStops[0].color
@@ -102,7 +138,7 @@ func temperatureColor(celsius float64) rgb {
 		lo, hi := tempStops[i-1], tempStops[i]
 		if celsius <= hi.celsius {
 			t := (celsius - lo.celsius) / (hi.celsius - lo.celsius)
-			return rgb{mix(lo.color.r, hi.color.r, t), mix(lo.color.g, hi.color.g, t), mix(lo.color.b, hi.color.b, t)}
+			return mixRGB(lo.color, hi.color, t)
 		}
 	}
 
@@ -195,18 +231,17 @@ func runEffect(o effectOptions) error {
 
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, syscall.SIGTERM, syscall.SIGINT)
+	defer signal.Stop(stop)
 
 	last := make([]rgb, len(o.leds))
 	written := make([]bool, len(o.leds))
 	activity := diskActivity(defaultSysBlockDir)
 	step := 0
+	var fade temperatureFade
+	var nextSample time.Time
 
 	for {
 		interval := rainbowPeriods[o.speed]
-		if o.name == "temperature" {
-			interval = temperaturePeriod
-		}
-
 		busy := false
 		if o.idleOnly {
 			now := diskActivity(defaultSysBlockDir)
@@ -221,15 +256,32 @@ func runEffect(o effectOptions) error {
 			if o.name == "rainbow" {
 				colors = rainbowFrame(step, len(o.leds), o.reverse)
 				step++
-			} else if celsius, err := cpuTemperature(defaultHwmonRoot); err == nil {
-				colors = make([]rgb, len(o.leds))
-				for i := range colors {
-					colors[i] = temperatureColor(celsius)
+			} else {
+				now := time.Now()
+				if !now.Before(nextSample) {
+					nextSample = now.Add(temperaturePeriod)
+					if celsius, err := cpuTemperature(defaultHwmonRoot); err == nil {
+						fade.retarget(now, temperatureColor(celsius))
+					}
+				}
+				interval = time.Until(nextSample)
+				if fade.initialized {
+					color, fading := fade.frame(now)
+					colors = make([]rgb, len(o.leds))
+					for i := range colors {
+						colors[i] = color
+					}
+					if fading {
+						interval = min(interval, temperatureFramePeriod)
+					}
 				}
 			}
 
-			if colors != nil {
-				writeColors(o, colors, last, written)
+			for i, color := range colors {
+				if !written[i] || color != last[i] {
+					writeColors(o, colors, last, written)
+					break
+				}
 			}
 		}
 
@@ -248,14 +300,22 @@ func writeColors(o effectOptions, colors, last []rgb, written []bool) {
 		return
 	}
 	defer b.close()
+	writeColorsTo(b, o, colors, last, written)
+}
 
-	for i, name := range o.leds {
+func writeColorsTo(b ledBus, o effectOptions, colors, last []rgb, written []bool) {
+	if len(colors) != len(o.leds) || len(last) != len(o.leds) || len(written) != len(o.leds) {
+		fmt.Fprintln(os.Stderr, "ERROR: incomplete LED effect frame")
+		return
+	}
+	for i := 0; i < len(o.leds) && i < len(colors) && i < len(last) && i < len(written); i++ {
+		name := o.leds[i]
 		if written[i] && colors[i] == last[i] {
 			continue
 		}
 		id, _ := ledID(name)
 		c := colors[i]
-		if err := b.change(id, cmdColor, [4]byte{c.r, c.g, c.b}); err != nil {
+		if err := changeVerified(b, name, id, cmdColor, [4]byte{c.r, c.g, c.b}); err != nil {
 			fmt.Fprintf(os.Stderr, "ERROR: %s: %v\n", name, err)
 			continue
 		}

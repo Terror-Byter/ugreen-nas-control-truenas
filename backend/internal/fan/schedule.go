@@ -24,8 +24,11 @@ func QuietActive(q Quiet, t time.Time) bool {
 
 // ActiveJob is the job that raises the case fans now: the one with the higher pct (parity on a tie), "" for none.
 func ActiveJob(mover, parity Job, running JobStatus) (name string, job Job) {
-	if running.Parity && parity.Mode != "off" {
+	if (running.Parity || running.PoolScan) && parity.Mode != "off" {
 		name, job = "parity", parity
+		if running.PoolScan {
+			name = "pool_scan"
+		}
 	}
 	if running.Mover && mover.Mode != "off" && (name == "" || mover.Pct > job.Pct) {
 		name, job = "mover", mover

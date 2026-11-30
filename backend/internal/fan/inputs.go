@@ -132,6 +132,8 @@ func (r *Registry) read(ctx context.Context, spec InputSpec) (float64, bool) {
 		}
 	case "nvme":
 		got = hottest(nvmeTemps(r.sensorSnapshot(), nil, r.ignore))
+	case "hdd":
+		got = hottestHDD(r.sensorSnapshot(), r.ignore)
 	case "disk_max":
 		got = hottest(diskTemps(r.sensorSnapshot(), spec.Disks, r.ignore))
 	case "disk_avg":
@@ -196,6 +198,16 @@ func diskTemps(s Sensors, names []string, ignore map[string]bool) []float64 {
 		out = append(out, nvmeTemps(s, want, ignore)...)
 	}
 	return out
+}
+
+func hottestHDD(s Sensors, ignore map[string]bool) reading {
+	var values []float64
+	for _, d := range s.HDDInput {
+		if d.HDD && !d.Standby && d.Temp != nil && !ignore[d.Name] {
+			values = append(values, float64(*d.Temp))
+		}
+	}
+	return hottest(values)
 }
 
 func nvmeTemps(s Sensors, want, ignore map[string]bool) []float64 {

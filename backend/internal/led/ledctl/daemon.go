@@ -153,6 +153,8 @@ func (c *Ctl) daemonRun(ctx context.Context) int {
 	blinking := make([]bool, bays+1)
 	counters := make([]string, bays+1)
 	devices := make([]string, bays+1)
+	temperatureDevices := make([]string, bays+1)
+	diskFades := make([]diskColorFade, bays+1)
 	netWanted, netCounter := "", ""
 	netBlinking := false
 	netStatus := "activity"
@@ -208,8 +210,13 @@ func (c *Ctl) daemonRun(ctx context.Context) int {
 		select {
 		case <-ctx.Done():
 			c.log("status daemon stopped")
-			c.releaseActivity(blinking, netBlinking)
-			c.cs201xRestore()
+			// The TrueNAS supervisor owns stop-time hardware policy. On an
+			// ordinary stop it applies the saved manual state; during host
+			// shutdown it can leave the last panel state untouched.
+			if !platformExclusiveSoftwareEffect || os.Getenv("UGREEN_LED_SUPERVISED_EXIT") != "1" {
+				c.releaseActivity(blinking, netBlinking)
+				c.cs201xRestore()
+			}
 			return false
 		case <-ticker.C:
 			return true
@@ -245,6 +252,8 @@ func (c *Ctl) daemonRun(ctx context.Context) int {
 			rejectedSince, retryIn = time.Time{}, c.rejectBackoff()
 			applied = make([]string, bays+1)
 			blinking = make([]bool, bays+1)
+			temperatureDevices = make([]string, bays+1)
+			diskFades = make([]diskColorFade, bays+1)
 			netWanted, netBlinking = "", false
 			tick = -1
 		}
@@ -322,6 +331,8 @@ func (c *Ctl) daemonRun(ctx context.Context) int {
 				// Being identified: hands off; once it ends, the next round writes it again.
 				if exists(c.Env.IdentifyPrefix + "disk" + b) {
 					applied[bay] = "identify"
+					temperatureDevices[bay] = ""
+					diskFades[bay] = diskColorFade{}
 					continue
 				}
 
@@ -340,7 +351,7 @@ func (c *Ctl) daemonRun(ctx context.Context) int {
 
 				// Error > SMART warning > parity check > temperature or own colour.
 				slot := field(w, 1, "")
-				var wanted string
+				var wanted, tempDevice string
 				switch {
 				case dev == "" || brightness == 0:
 					wanted = "off"
@@ -348,15 +359,28 @@ func (c *Ctl) daemonRun(ctx context.Context) int {
 					wanted = "steady|" + errorColor + "|" + itoa(brightness)
 				case smartOn == "1" && slot != "" && c.smartBad(slot, field(w, 5, "0"), field(w, 9, "-")):
 					wanted = "steady|" + smartColor + "|" + itoa(brightness)
-				case c.syncSt.active && slot != "":
+				case c.syncForDevice(dev) && slot != "":
 					wanted = "breath|" + syncColor + "|" + itoa(brightness)
 				case tempMode == "temperature" && field(w, 4, "-") != "-":
+					tempDevice = dev
 					hot, maxT := c.tempLimits(field(w, 6, "1"), field(w, 7, "-"), field(w, 8, "-"))
 					wanted = look + "|" + tempColor(atoiOr(field(w, 4, "-"), 0), atoiOr(hot, 45), atoiOr(maxT, 55)) + "|" + itoa(brightness)
 				default:
 					wanted = look + "|" + c.colorCfg("disk"+b+"_color", defaultDiskColor) + "|" + itoa(brightness)
 				}
 
+				previousTempDevice := temperatureDevices[bay]
+				temperatureDevices[bay] = tempDevice
+				if platformFadeDiskTemperature && tempDevice != "" && tempDevice == previousTempDevice && applied[bay] != "" {
+					if diskFades[bay].target == wanted {
+						continue
+					}
+					if fade, ok := newDiskColorFade(applied[bay], wanted, c.Now()); ok {
+						diskFades[bay] = fade
+						continue
+					}
+				}
+				diskFades[bay] = diskColorFade{}
 				if applied[bay] != wanted {
 					c.showLED("disk"+b, wanted)
 					applied[bay] = wanted
@@ -412,11 +436,14 @@ func (c *Ctl) daemonRun(ctx context.Context) int {
 			if dev == "" {
 				continue
 			}
+			led := "disk" + strconv.Itoa(bay)
+			if diskFades[bay].target != "" && !exists(c.Env.IdentifyPrefix+led) {
+				c.updateDiskFade(led, &applied[bay], &diskFades[bay], c.Now())
+			}
 			// Dark, breathing during a parity check or in standby, or being identified: no activity blink.
 			if a := applied[bay]; a == "off" || a == "identify" || strings.HasPrefix(a, "breath|") || strings.HasPrefix(a, "pulse|") {
 				continue
 			}
-			led := "disk" + strconv.Itoa(bay)
 			if exists(c.Env.IdentifyPrefix + led) {
 				continue
 			}

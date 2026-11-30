@@ -1,11 +1,16 @@
 import type { historyEn } from './history.en';
 
 export const historyEs: Record<keyof typeof historyEn, string> = {
+    'hist.inspect': 'Toque o señale un gráfico para ver los valores exactos. Con el gráfico enfocado, use las flechas, Inicio o Fin; Escape oculta la lectura.',
     'nav.history': 'Historial',
     'hist.sub': 'Qué hizo cada ventilador y qué fuente determinó su velocidad.',
     'hist.title': 'Historial de ventiladores',
     'hist.note':
         'Solo se guarda en la memoria del servicio de ventiladores: no se escribe nada en la memoria flash. El historial empieza de nuevo al reiniciar el servicio del controlador de ventiladores.',
+    'hist.passive_note': 'La monitorización pasiva guarda las lecturas de los ventiladores en la RAM hasta que se reinicie el NAS.',
+    'hist.passive_summary': '{name}, de {min} a {max} rpm. Última muestra a las {time}, {rpm} rpm.',
+    'hist.passive_latest': 'Última muestra a las {time}',
+    'hist.passive_empty': 'No se registraron lecturas pasivas en este período.',
     'hist.since': 'Registrando desde {time}',
     'hist.range': 'Intervalo',
     'hist.range_1h': '1 hora',
@@ -48,6 +53,7 @@ export const historyEs: Record<keyof typeof historyEn, string> = {
     'hist.mod.quiet': 'Límite del horario silencioso',
     'hist.mod.mover': 'El Mover sube la velocidad',
     'hist.mod.parity': 'La comprobación de paridad sube la velocidad',
+    'hist.mod.pool_scan': 'ZFS scrub/resilver',
     'hist.mod.job': 'El mover o la comprobación de paridad sube la velocidad',
     'hist.mod.floor': 'Velocidad mínima',
     'hist.mod.shape': 'Rampa o zona muerta',

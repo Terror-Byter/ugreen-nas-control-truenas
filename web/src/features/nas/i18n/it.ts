@@ -25,6 +25,10 @@ export const it: Record<Key, string> = {
     'nav.group_leds': 'LED',
     'nav.group_system': 'Sistema',
 
+    'head.paused': 'Aggiornamenti in pausa',
+    'head.reconnecting': 'Riconnessione…',
+    'head.delayed': 'Letture in ritardo',
+    'head.sign_in': 'Accedi di nuovo',
     'head.connecting': 'Connessione…',
     'head.online': 'Online',
     'head.night': 'Modalità notte',

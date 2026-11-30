@@ -138,7 +138,7 @@ func TestPowerHoldFiresOnceWhileStillHeld(t *testing.T) {
 	if want := []string{shutdownNote, "shutdown"}; !slices.Equal(r.events, want) {
 		t.Fatalf("long hold: events %v, want %v", r.events, want)
 	}
-	if !strings.Contains(strings.Join(r.logs, "\n"), "shutting down Unraid") {
+	if !strings.Contains(strings.Join(r.logs, "\n"), "shutting down "+platformOS) {
 		t.Errorf("no log line before the action: %v", r.logs)
 	}
 }

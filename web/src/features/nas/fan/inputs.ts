@@ -1,3 +1,4 @@
+import { temperatureText } from '../ui/sensor-row';
 // Temperature source per fan group (cpu_input, case_input, *_on_missing): the select offers what fan_inputs reports as
 // present, drives and "hottest of several" are built from checklists, scripts get a test button.
 import { errorMessage } from '../../../core/api';
@@ -15,25 +16,11 @@ type Draft = Record<Group, { input: string; on_missing: FanOnMissing }>;
 const REFRESH_MS = 8000;
 const MAX_PARTS = [2, 8] as const;
 const MAX_DRIVES = 32;
-const COMPONENT = ['cpu', 'nvme', 'gpu', 'hba', 'nic', 'script', 'disk_max', 'disk_avg'];
+const COMPONENT = ['cpu', 'nvme', 'hdd', 'gpu', 'hba', 'nic', 'script', 'disk_max', 'disk_avg'];
 const DRIVE_NAME = /^[A-Za-z0-9_.-]{1,40}$/;
 
-export const specMode = (spec: string): string => {
-    if (spec === '') return 'auto';
-    if (spec.startsWith('disk_max')) return 'disk_max';
-    if (spec.startsWith('disk_avg')) return 'disk_avg';
-    return spec.startsWith('max:') ? 'max' : spec;
-};
-
-export const specDisks = (spec: string): string[] =>
-    specMode(spec).startsWith('disk_') && spec.includes(':') ? spec.slice(spec.indexOf(':') + 1).split('+') : [];
-
-export const specParts = (spec: string): string[] => (spec.startsWith('max:') ? spec.slice(4).split('|') : []);
-
-export const buildSpec = (mode: string, disks: string[], parts: string[]): string => {
-    if (mode.startsWith('disk_')) return disks.length ? `${mode}:${disks.join('+')}` : mode;
-    return mode === 'max' ? `max:${parts.join('|')}` : mode;
-};
+import { specMode, specDisks, specParts, buildSpec } from './input-spec';
+export { specMode, specDisks, specParts, buildSpec } from './input-spec';
 
 export const specScripts = (spec: string): string[] => (spec.startsWith('max:') ? specParts(spec) : [spec]).filter(part => part.startsWith('script:'));
 
@@ -41,6 +28,15 @@ export const isMissing = (spec: string, missing: readonly string[] | null | unde
     const own = spec === '' ? ['auto', ''] : [spec, ...specParts(spec)];
     return (missing ?? []).some(m => own.includes(m));
 };
+
+export function inputReading(data: FanInputsResponse | null, group: Group, spec: string): number | null | undefined {
+    if (!data) return undefined;
+    const state = data.groups[group];
+    if (state && (state.spec || 'auto') === (spec || 'auto')) return state.reading;
+    // The option list's generic automatic reading is the case/disk policy.
+    const option = group === 'cpu' && (!spec || spec === 'auto') ? 'cpu' : (spec || 'auto');
+    return data.options.find(o => o.spec === option)?.reading;
+}
 
 const draftOf = (cfg: FanConfigV2): Draft => ({
     cpu: { input: cfg.cpu.input === 'auto' ? '' : cfg.cpu.input, on_missing: cfg.cpu.on_missing },
@@ -108,10 +104,11 @@ function create(): FanModule {
                 ctx.api
                     .get('fan_inputs')
                     .then(r => {
-                        data = Array.isArray(r.options) ? r : null;
+                        data = r && Array.isArray(r.options) && Array.isArray(r.disks) && r.groups && typeof r.groups === 'object' ? r : null;
                         loadError = data ? '' : 'bad answer';
                     })
                     .catch((error: unknown) => {
+                        data = null;
                         loadError = errorMessage(error);
                     })
                     .finally(() => {
@@ -143,13 +140,6 @@ function create(): FanModule {
 
             const components = (options: FanInputOptionDetail[]): string[] =>
                 options.filter(o => o.usable && COMPONENT.includes(o.kind) && !o.spec.includes('+')).map(o => o.spec);
-
-            const readingOf = (group: Group, spec: string): number | null | undefined => {
-                if (!data) return undefined;
-                const state = data.groups[group];
-                if (state && (state.spec === (spec || 'auto') || state.spec === spec)) return state.reading;
-                return data.options.find(o => o.spec === (spec || 'auto'))?.reading;
-            };
 
             const testRow = (spec: string): string => {
                 const result = tests.get(spec);
@@ -244,8 +234,8 @@ function create(): FanModule {
                         <span class="unc-pill" data-live="${group}" hidden></span>
                     </div>
                 </div>
-                ${mode.startsWith('disk_') && data ? diskList(group, input, data.disks) : ''}
-                ${mode === 'max' && data ? partList(group, input, options) : ''}
+                ${mode.startsWith('disk_') ? diskList(group, input, data?.disks ?? []) : ''}
+                ${mode === 'max' ? partList(group, input, options) : ''}
                 ${scripts.map(testRow).join('')}
                 <div class="unc-form">
                     <label for="unc-fi-${group}-miss">${escapeHtml(ctx.t('inputs.on_missing'))}</label>
@@ -263,17 +253,20 @@ function create(): FanModule {
                 for (const group of GROUPS) {
                     const pill = body.querySelector<HTMLElement>(`[data-live="${group}"]`);
                     if (!pill) continue;
-                    const reading = readingOf(group, draft[group].input);
+                    const reading = inputReading(data, group, draft[group].input);
                     pill.hidden = reading === undefined;
-                    pill.textContent =
-                        reading === undefined ? '' : reading === null ? ctx.t('inputs.no_reading') : ctx.t('inputs.now', { temp: deg(Math.round(reading)) });
+                    pill.innerHTML = temperatureText(
+                        reading === undefined ? '' : reading === null ? ctx.t('inputs.no_reading') : ctx.t('inputs.now', { temp: deg(Math.round(reading)) })
+                    );
                 }
                 body.querySelectorAll<HTMLElement>('[data-live-disk]').forEach(el => {
                     const disk = data?.disks.find(d => d.name === el.dataset.liveDisk);
+                    el.classList.toggle('unc-temperature-value', disk != null && !disk.standby && disk.temp != null);
                     el.textContent = !disk ? '' : disk.standby ? ctx.t('inputs.standby') : disk.temp === null ? '' : deg(disk.temp);
                 });
                 body.querySelectorAll<HTMLElement>('[data-live-part]').forEach(el => {
                     const reading = data?.options.find(o => o.spec === el.dataset.livePart)?.reading;
+                    el.classList.toggle('unc-temperature-value', reading != null);
                     el.textContent = reading == null ? '' : deg(Math.round(reading));
                 });
             };
@@ -281,11 +274,12 @@ function create(): FanModule {
             const paint = (force = false): void => {
                 const status = ctx.status();
                 if (!status || !draft) return;
-                const html = loadError
+                const liveMessage = loadError
                     ? ctx.ui.note(escapeHtml(ctx.t('inputs.load_failed', { error: loadError })), { tone: 'warn', box: true, ico: 'alert', tag: 'div' })
                     : !data
                       ? ctx.ui.emptyText(ctx.t('inputs.loading'))
-                      : GROUPS.map(group => groupHtml(group, status)).join('');
+                      : '';
+                const html = liveMessage + GROUPS.map(group => groupHtml(group, status)).join('');
                 if (force || html !== lastHtml) {
                     const focus = (document.activeElement as HTMLElement | null)?.dataset?.ctl;
                     body.innerHTML = html;

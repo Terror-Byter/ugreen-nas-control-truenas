@@ -25,6 +25,10 @@ export const nl: Record<Key, string> = {
     'nav.group_leds': 'LED’s',
     'nav.group_system': 'Systeem',
 
+    'head.paused': 'Updates gepauzeerd',
+    'head.reconnecting': 'Opnieuw verbinden…',
+    'head.delayed': 'Metingen vertraagd',
+    'head.sign_in': 'Opnieuw aanmelden',
     'head.connecting': 'Verbinden…',
     'head.online': 'Online',
     'head.night': 'Nachtmodus',

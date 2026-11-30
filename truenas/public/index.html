@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>UGREEN NAS Control · TrueNAS</title>
+        <link rel="icon" href="icon.svg" />
+        <link rel="stylesheet" href="app.css" />
+        <link rel="stylesheet" href="fan-history.css" />
+        <link rel="stylesheet" href="monitor.css" />
+    </head>
+    <body>
+        <main class="unc" id="monitor" data-theme="dark">
+            <header>
+                <img src="icon.svg" width="48" height="48" alt="" />
+                <div>
+                    <strong>UGREEN NAS Control</strong>
+                    <h1>TrueNAS</h1>
+                </div>
+            </header>
+            <p id="sample" role="status"></p>
+            <p id="cooling-alert" role="alert" hidden></p>
+            <div class="panels">
+                <section class="unc-card" id="case-card" hidden>
+                    <h2 id="model"></h2>
+                    <div id="case" class="unc-hero"></div>
+                    <p id="case-note"></p>
+                    <details>
+                        <summary id="rear-label"></summary>
+                        <div id="rear"></div>
+                    </details>
+                    <details>
+                        <summary id="inside-label"></summary>
+                        <div class="unc-inside board-svg" id="inside"></div>
+                        <p id="inside-note"></p>
+                    </details>
+                    <details>
+                        <summary id="led-label"></summary>
+                        <div id="leds"></div>
+                    </details>
+                </section>
+                <section aria-labelledby="sensors-title">
+                    <h2 id="sensors-title"></h2>
+                    <div id="readings"></div>
+                </section>
+            </div>
+            <details class="unc-card">
+                <summary id="system-label"></summary>
+                <div id="system"></div>
+                <div id="source-health" hidden></div>
+                <button type="button" id="download"></button>
+            </details>
+            <details class="unc-card">
+                <summary id="curves-label"></summary>
+                <div id="curves"></div>
+            </details>
+            <details class="unc-card">
+                <summary id="safety-label"></summary>
+                <div id="safety"></div>
+            </details>
+            <details class="unc-card" id="history-panel">
+                <summary id="history-label"></summary>
+                <div id="history"></div>
+            </details>
+            <details class="unc-card">
+                <summary id="display-label"></summary>
+                <div class="display-options">
+                    <label
+                        ><span id="display-language-label"></span
+                        ><select id="display-language" aria-labelledby="display-language-label"></select
+                    ></label>
+                    <label
+                        ><span id="display-theme-label"></span>
+                        <select id="display-theme" aria-labelledby="display-theme-label"></select
+                    ></label>
+                    <label
+                        ><span id="display-unit-label"></span>
+                        <select id="display-unit" aria-labelledby="display-unit-label"></select
+                    ></label>
+                    <label><input type="checkbox" id="display-both" /> <span id="display-both-label"></span></label>
+                </div>
+            </details>
+            <details class="unc-card">
+                <summary id="about-label"></summary>
+                <p>UGREEN NAS Control · TrueNAS</p>
+                <p><a href="admin.html">Administration</a></p>
+                <p><a href="https://github.com/ugreen-nas-control/ugreen-nas-control" id="source-link"></a></p>
+                <p>
+                    <a href="license.txt" id="license-link" download="LICENSE.txt"></a> ·
+                    <a href="credits.txt" id="credits-link" download="third-party.txt"></a>
+                </p>
+            </details>
+        </main>
+        <script src="i18n.js"></script>
+        <script src="monitor.js"></script>
+    </body>
+</html>

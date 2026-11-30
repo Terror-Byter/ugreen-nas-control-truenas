@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>UGREEN NAS Administration</title>
+        <link rel="stylesheet" href="app.css" />
+        <link rel="stylesheet" href="monitor.css" />
+    </head>
+    <body>
+        <main class="monitor">
+            <h1>Native administration</h1>
+            <p><a href="/">Back to monitoring</a> · Changes are saved on the NAS.</p>
+            <p id="admin-connection" role="status">Connecting to NAS…</p>
+            <p id="admin-message" role="status" aria-live="polite">Connecting…</p>
+            <button id="admin-reload" type="button">Reload settings</button>
+            <section class="unc-card" id="host-integration-settings">
+                <h2>TrueNAS host integration</h2>
+                <p>Saved fan and LED settings live on the NAS. Stopping or removing this dashboard does not remove native control at boot.</p>
+                <label><input id="preserve-led-shutdown" type="checkbox" checked /> Leave the LEDs as they are at shutdown</label>
+                <p>Turn this off only if you want the configured shutdown effect to override the current LEDs.</p>
+                <button id="preserve-led-save" type="button">Save shutdown preference</button>
+                <button id="native-cleanup" type="button">Review removal of native services</button>
+                <p id="native-cleanup-status" role="status" aria-live="polite"></p>
+            </section>
+            <section class="unc-card">
+                <h2>Fan control</h2>
+                <p id="fan-state"></p>
+                <label><input id="fan-enabled" type="checkbox" /> Enable native fan control at boot</label>
+                <p>Save a profile before starting control. Use BIOS mode to keep firmware control, or preview a fan profile before applying it.</p>
+                <button id="fan-save" type="button">Save enable setting</button>
+                <button data-start="fan" type="button">Start fan service</button>
+                <button data-stop="fan" type="button">Stop and restore firmware control</button>
+            </section>
+            <section class="unc-card">
+                <h2>Fan profile</h2>
+                <nav class="tn-fan-sections" aria-label="Fan settings sections">
+                    <button type="button" data-fan-section="fan-curves">Curves</button>
+                    <button type="button" data-fan-section="fan-calibration">Calibration</button>
+                    <button type="button" data-fan-section="fan-inputs">Temperature sources</button>
+                    <button type="button" data-fan-section="fan-shaping">Fine-tuning</button>
+                    <button type="button" data-fan-section="fan-schedule">Quiet hours &amp; jobs</button>
+                    <button type="button" data-fan-section="fan-safety">Safety</button>
+                </nav>
+                <p>
+                    Choose a preset or edit the saved profile below. Preview changes, then Apply to save them. A running fan service uses the updated profile on
+                    its next tick.
+                </p>
+                <label
+                    >Preset
+                    <select id="profile-preset">
+                        <option value="bios">Firmware control</option>
+                        <option value="quiet">Quiet</option>
+                        <option value="standard">Standard</option>
+                        <option value="performance">Performance</option>
+                        <option value="full">Full speed</option>
+                    </select></label
+                >
+                <details class="tn-profile-files">
+                    <summary>Import and export profiles</summary>
+                    <label>Import fan profile <input id="profile-file" type="file" accept=".json,.cfg,.env,application/json" /></label>
+                    <button id="profile-export" type="button">Export saved fan profile</button>
+                    <button id="profile-export-draft" type="button">Export draft</button>
+                    <p>
+                        Import native JSON, FanCtrlPlus/Plus2, Dynamix Auto Fan or IT-Kuny settings as a draft. Review conversion warnings, then preview and
+                        apply to save on the NAS.
+                    </p>
+                    <pre id="profile-import-report" aria-live="polite"></pre>
+                    <p>Hardware settings are unchanged until you apply.</p>
+                </details>
+                <button id="profile-saved" type="button">Load current profile</button>
+                <button id="profile-load" type="button">Load preset</button>
+                <details id="fan-curves">
+                    <summary>Fan curves</summary>
+                    <p>
+                        Drag curve points or use their arrow keys; the numeric fields remain available. Edits to CPU and case curves are kept when switching
+                        between them. Firmware limits and safety rules still apply.
+                    </p>
+                    <label
+                        >Curve
+                        <select id="curve-key">
+                            <option>cpu_curve</option>
+                            <option>case_curve</option>
+                        </select></label
+                    >
+                    <button id="curve-load" type="button">Load curve from profile</button>
+                    <div id="curve-chart"></div>
+                    <div id="curve-points"></div>
+
+                    <button id="curve-add" type="button">Add point</button><button id="curve-use" type="button">Update JSON draft</button>
+                    <p id="curve-message" role="status"></p>
+                </details>
+                <details class="tn-calibration unc-card" id="fan-calibration" open>
+                    <summary>Calibration and RPM estimates</summary>
+                    <label
+                        >Fan
+                        <select id="calibration-fan" aria-label="Fan calibration measurements">
+                            <option value="cpu_curve">CPU fan</option>
+                            <option value="case_curve">Case fan</option>
+                        </select></label
+                    >
+                    <div id="curve-calibration"></div>
+                    <p id="calibration-progress" role="status">Calibration status unavailable</p>
+                    <div
+                        id="calibration-meter"
+                        class="unc-measure-bar"
+                        role="progressbar"
+                        aria-label="Fan measurement progress"
+                        aria-valuemin="0"
+                        aria-valuemax="24"
+                        hidden
+                    >
+                        <i></i>
+                    </div>
+                    <button id="calibration-start" type="button" disabled>Measure fan RPM</button>
+                    <button id="calibration-cancel" type="button">Cancel measurement</button>
+                    <p>
+                        Saved measurements support the RPM axis and estimates. Measure each fan at fixed speeds to update these estimates. Fans will audibly
+                        change speed for about four minutes. The saved curves pause during measurement and resume afterward. Stopping the fan service restores
+                        firmware control. Enable and start the fan service first; save or discard draft settings before starting.
+                    </p>
+                </details>
+                <details>
+                    <summary>Temperature sources, fine-tuning and schedules</summary>
+                    <p>
+                        Choose temperature sources, tune the fan response, and set quiet hours. Pool activity rules can raise case fan speeds during ZFS scrub
+                        or resilver. Preview reviews all your fan changes together.
+                    </p>
+                    <button id="fan-form-load" type="button">Load forms from profile</button>
+                    <div id="fan-form-fields"></div>
+                    <button id="fan-form-use" type="button">Update JSON draft</button>
+                    <p id="fan-form-message" role="status"></p>
+                </details>
+                <label for="profile-json">Profile JSON</label>
+                <textarea id="profile-json" rows="12" spellcheck="false" style="width: 100%; box-sizing: border-box"></textarea>
+                <div class="tn-save-dock" id="fan-save-dock">
+                    <span id="fan-draft-state" role="status">No pending fan edits</span>
+                    <button id="profile-discard" type="button">Discard fan edits</button>
+                    <button id="profile-preview" type="button">Preview</button>
+                    <button id="profile-apply" type="button" disabled>Apply previewed profile</button>
+                </div>
+                <pre id="profile-diff" style="white-space: pre-wrap; overflow-wrap: anywhere"></pre>
+            </section>
+            <section class="unc-card">
+                <h2>MQTT integration</h2>
+                <p id="mqtt-state"></p>
+                <div class="tn-settings-grid">
+                    <label><input id="mqtt_enabled" type="checkbox" /> Enable MQTT at boot</label>
+                    <label>Broker host <input id="mqtt_host" autocomplete="off" /></label>
+                    <label>Port <input id="mqtt_port" type="number" min="1" max="65535" /></label>
+                    <label><input id="mqtt_tls" type="checkbox" /> Verify broker TLS</label>
+                    <label>Username <input id="mqtt_user" autocomplete="off" /></label>
+                    <label>Password <input id="mqtt_pass" type="password" autocomplete="new-password" placeholder="Leave blank to preserve" /></label>
+                    <label><input id="mqtt-clear-password" type="checkbox" /> Clear saved password</label>
+                    <label>Topic name <input id="mqtt_name" /></label>
+                    <label>Publish interval (seconds) <input id="mqtt_interval" type="number" min="2" max="60" /></label>
+                    <label><input id="mqtt_control" type="checkbox" /> Allow remote reboot and shutdown</label>
+                    <label><input id="mqtt_control_updates" type="checkbox" /> Allow catalog-app updates</label>
+                    <label><input id="mqtt_control_containers" type="checkbox" /> Allow custom-app image updates</label>
+                </div>
+                <p>Save, then stop and start an existing publisher to apply connection or permission changes.</p>
+                <button id="mqtt-test" type="button">Test connection</button>
+                <p id="mqtt-test-result" role="status">
+                    Tests the draft without saving or starting the publisher. A saved password is reused only for the same host, port, TLS setting and username.
+                </p>
+                <button id="mqtt-discard" type="button">Discard MQTT edits</button>
+                <button id="mqtt-save" type="button">Save MQTT settings</button>
+                <button data-start="mqtt" type="button">Start publisher</button>
+                <button data-stop="mqtt" type="button">Stop publisher</button>
+            </section>
+            <section class="unc-card">
+                <h2>LED service and schedules</h2>
+                <p id="led-state"></p>
+                <p id="native-led-status"></p>
+                <div id="native-disk-status" data-led-pages="led-settings"></div>
+                <details data-led-pages="led-settings">
+                    <summary>Identify a drive bay</summary>
+                    <p>
+                        While the LED service is running, blink one bay white for 15 seconds, then restore its previous appearance. This does not assign a disk
+                        to the bay.
+                    </p>
+                    <label
+                        >Bay
+                        <select id="identify-bay">
+                            <option value="disk1">1</option>
+                            <option value="disk2">2</option>
+                            <option value="disk3">3</option>
+                            <option value="disk4">4</option>
+                        </select></label
+                    >
+                    <label><input id="identify-ready" type="checkbox" /> I am looking at the NAS LEDs</label>
+                    <button id="identify-start" type="button" disabled>Identify selected bay</button>
+                    <button id="identify-stop" type="button">Stop identification</button>
+                    <p id="identify-result" role="status">No identification test has been requested.</p>
+                </details>
+                <p>Set colors, effects, activity indicators and night schedules. Stopping the service restores your saved manual LED settings.</p>
+                <label><input id="led-enabled" type="checkbox" /> Enable LED service at boot</label>
+                <button id="led-enable-save" type="button">Save enable setting</button>
+                <details>
+                    <summary>Graphical LED settings</summary>
+                    <p>
+                        Color pickers, brightness sliders, effects, status behavior and night schedules. Save applies edited fields directly; advanced settings
+                        remain intact. Standby settings are retained but native standby detection is still unverified.
+                    </p>
+                    <button id="led-form-load" type="button">Load LED form</button>
+                    <div class="tn-led-workspace">
+                        <section class="unc-card tn-led-preview-card">
+                            <h3>Preview</h3>
+                            <p>Browser-only draft appearance. Status mode and night schedules may override individual LEDs on the NAS.</p>
+                            <div id="led-preview" class="unc-hero"></div>
+                        </section>
+                        <div id="led-form-fields"></div>
+                    </div>
+                    <button id="led-form-use" type="button">Update JSON draft</button>
+                    <p id="led-form-message" role="status"></p>
+                </details>
+                <label for="led-json">Upstream LED settings (JSON object of string values)</label>
+                <textarea id="led-json" rows="10" style="width: 100%; box-sizing: border-box" spellcheck="false"></textarea>
+                <div class="tn-save-dock">
+                    <span id="led-draft-state" role="status">Saved LED settings</span><button id="led-discard" type="button">Discard LED edits</button>
+                    <button id="led-save" type="button">Save LED settings</button>
+                </div>
+                <button data-start="led" type="button">Start LED service</button><button data-stop="led" type="button">Stop LED service</button>
+                <label
+                    >LED backup
+                    <select id="led-backup"></select></label
+                ><button id="led-rollback" type="button">Restore LED backup</button>
+                <p>Status mode follows pool health, activity and alerts. Empty SATA bays remain off.</p>
+            </section>
+            <section class="unc-card">
+                <h2>Power button service</h2>
+                <p>Read the power and reset button states once. This does not press a button or change its action.</p>
+                <button id="panel-read" type="button">Read button states</button>
+                <p id="panel-result" role="status">Not read yet.</p>
+                <p id="button-state"></p>
+                <p>
+                    Hold the power button for the selected duration to shut down safely. The service ignores presses for the first 60 seconds after it starts.
+                    Restart the service after changing the hold duration.
+                </p>
+                <label><input id="button-enabled" type="checkbox" /> Enable shutdown on held power button at boot</label>
+                <label>Hold seconds <input id="button-hold" type="number" min="1" max="3" step="0.1" /></label>
+                <button id="button-save" type="button">Save button settings</button>
+                <button data-start="button" type="button">Start button service</button><button data-stop="button" type="button">Stop button service</button>
+            </section>
+            <section class="unc-card">
+                <h2>Power on after AC loss</h2>
+                <p>Choose what the NAS does when mains power returns. The DXP4800 GT cannot read this setting back; the page shows the last command sent.</p>
+                <button id="power-read" type="button">Read power recovery setting</button>
+                <p id="power-result" role="status">Not read yet.</p>
+                <label
+                    >When power returns
+                    <select id="power-mode">
+                        <option value="off">Stay off</option>
+                        <option value="on">Power on</option>
+                    </select></label
+                >
+                <label><input id="power-confirm" type="checkbox" /> Apply this board setting when power returns</label>
+                <button id="power-save" type="button" disabled>Save power recovery setting</button>
+            </section>
+            <section class="unc-card">
+                <h2>Settings rollback</h2>
+                <p>Restores the complete saved configuration, including service enable settings. A running fan daemon sees the restored profile immediately.</p>
+                <label
+                    >Backup
+                    <select id="backup"></select
+                ></label>
+                <button id="rollback" type="button">Restore selected backup</button>
+            </section>
+        </main>
+        <script src="i18n.js"></script>
+        <script src="admin.js"></script>
+    </body>
+</html>

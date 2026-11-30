@@ -9,6 +9,7 @@ import (
 	"sync/atomic"
 	"syscall"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/ugreen-nas-control/ugreen-nas-control/internal/fan/conflict"
@@ -176,23 +177,26 @@ func TestITEWatchdogCountingPets(t *testing.T) {
 // The proof spans daemon ticks: nothing sleeps under the lock, and a minutes timer needs more than a minute between the
 // samples (it cannot move faster, so two samples seconds apart prove nothing).
 func TestITEWatchdogProofSpansTicks(t *testing.T) {
-	r := newWdtRig(t, 1000, 0x50, true) // minutes; the fake falls on every read
-	sioGap = 5 * time.Second
-	start := time.Now()
-	for _, d := range []time.Duration{0, 2 * time.Second, 30 * time.Second, 20 * time.Second} {
-		if st := r.tick(t, d); st.State != WdtNotCounting || st.Armed {
-			t.Fatalf("armed %v after %v: %+v", d, r.now, st)
+	// Virtual time catches sleeps without treating slow filesystem I/O as a sleep.
+	synctest.Test(t, func(t *testing.T) {
+		r := newWdtRig(t, 1000, 0x50, true) // minutes; the fake falls on every read
+		sioGap = 5 * time.Second
+		start := time.Now()
+		for _, d := range []time.Duration{0, 2 * time.Second, 30 * time.Second, 20 * time.Second} {
+			if st := r.tick(t, d); st.State != WdtNotCounting || st.Armed {
+				t.Fatalf("armed %v after %v: %+v", d, r.now, st)
+			}
 		}
-	}
-	if len(r.f.wlog) != 0 {
-		t.Fatalf("writes before 61 s: %v", r.f.wlog)
-	}
-	if st := r.tick(t, 10*time.Second); st.State != WdtArmed || len(r.f.wlog) != 3 { // 62 s after the first sample
-		t.Fatalf("after 62 s: %+v, writes %v", st, r.f.wlog)
-	}
-	if time.Since(start) > 2*time.Second {
-		t.Fatal("a tick slept")
-	}
+		if len(r.f.wlog) != 0 {
+			t.Fatalf("writes before 61 s: %v", r.f.wlog)
+		}
+		if st := r.tick(t, 10*time.Second); st.State != WdtArmed || len(r.f.wlog) != 3 { // 62 s after the first sample
+			t.Fatalf("after 62 s: %+v, writes %v", st, r.f.wlog)
+		}
+		if time.Since(start) != 0 {
+			t.Fatal("a tick slept")
+		}
+	})
 }
 
 func TestITEWatchdogStaticValueNeverWritten(t *testing.T) {

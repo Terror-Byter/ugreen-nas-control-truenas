@@ -16,6 +16,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/ugreen-nas-control/ugreen-nas-control/internal/led/ledctl"
 )
 
 var (
@@ -68,6 +70,10 @@ func newRig(t *testing.T, impl, product string) *rig {
 	e["UGREEN_NOW"] = "1200"
 	e["UGREEN_OSRELEASE"] = r.path("osrelease")
 	e["UGREEN_LED_CONFIG"] = r.path("boot/leds.cfg")
+	// Keep the native adapter inside its fixture without enabling it on Unraid.
+	if ledctl.EnvFromGetenv(func(string) string { return "" }, r.ctl).NativeStatus != "" {
+		e["UGREEN_NATIVE_STATUS"] = r.path("run/native-status.json")
+	}
 	e["UGREEN_DISKS_INI"] = r.path("disks.ini")
 	e["UGREEN_DEVS_INI"] = r.path("devs.ini")
 	e["UGREEN_VAR_INI"] = r.path("var.ini")
@@ -197,6 +203,24 @@ func (r *rig) daemon(during func()) {
 	}
 	done := make(chan struct{})
 	go func() { _ = cmd.Wait(); close(done) }()
+	// Do not start a scenario's observation window while the process is still loading.
+	// Some exit-only scenarios intentionally make no chip calls.
+	deadline := time.NewTimer(10 * time.Second)
+	defer deadline.Stop()
+	tick := time.NewTicker(10 * time.Millisecond)
+	defer tick.Stop()
+ready:
+	for !strings.Contains(r.read("stubs.log"), "status daemon started") {
+		select {
+		case <-done:
+			break ready
+		case <-tick.C:
+		case <-deadline.C:
+			_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+			<-done
+			r.t.Fatal("daemon did not report startup")
+		}
+	}
 	during()
 	_ = cmd.Process.Signal(syscall.SIGTERM)
 	select {

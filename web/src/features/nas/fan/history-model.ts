@@ -177,13 +177,14 @@ export function tracks(h: FanHistoryResponse): FanTrack[] {
 }
 
 /** The modifier names set in `mods` that matter to a reader, in the order they apply in the daemon. */
-export function modNames(mods: number): ('floor' | 'mover' | 'parity' | 'quiet' | 'shape' | 'missing' | 'emergency')[] {
+export function modNames(mods: number): ('pool_scan' | 'floor' | 'mover' | 'parity' | 'quiet' | 'shape' | 'missing' | 'emergency')[] {
     const out: ReturnType<typeof modNames> = [];
     if (mods & MOD.emergency) out.push('emergency');
     if (mods & MOD.missing) out.push('missing');
     if (mods & MOD.floor) out.push('floor');
     if (mods & MOD.mover) out.push('mover');
     if (mods & MOD.parity) out.push('parity');
+    if (mods & MOD.pool_scan) out.push('pool_scan');
     if (mods & MOD.quiet) out.push('quiet');
     if (mods & MOD.shape) out.push('shape');
     return out;

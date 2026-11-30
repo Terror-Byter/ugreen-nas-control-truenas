@@ -225,7 +225,7 @@ export interface DaemonState {
     /** The quiet window caps the fans now. */
     quiet_active?: boolean;
     /** The background job raising the case fans now: "mover", "parity" or "". */
-    job?: '' | 'mover' | 'parity';
+    job?: '' | 'mover' | 'parity' | 'pool_scan';
     /** The quiet cap in force in %, null for none. */
     cap?: number | null;
 }
@@ -294,7 +294,7 @@ export interface StatusResponse {
     chip_temps?: (number | null)[] | null;
     calibration: Calibration;
     /** EC watchdog sample; null on every model but the DXP4800 GT and the iDX6011 Pro, or before the first tick. */
-    watchdog?: Watchdog | null;
+    watchdog?: (Watchdog & { recovery?: 'firmware_reboot' }) | null;
     /** What this model offers; absent without fan control. */
     fan_caps?: FanCaps;
     daemon?: DaemonState | null;
@@ -307,6 +307,8 @@ export interface StatusResponse {
 
 export interface Dimm {
     locator: string;
+    /** Optional reading from a sensor bound to this physical slot. */
+    temp?: number | null;
     size_mb: number;
     type: string;
     speed_mt: number;
@@ -330,6 +332,8 @@ export interface Nvme {
 export interface Bay {
     bay: number;
     present: boolean;
+    /** No slot inventory was available; present=false is only a placeholder. */
+    occupancy_unknown?: boolean;
     device?: string;
     model?: string;
     size_bytes?: number;
@@ -347,9 +351,13 @@ export interface NetPort {
     max_mbit: number;
 }
 
+/** Running platform name supplied by the host application, not the contents of a particular disk. */
+export type HostOS = string;
+
 export interface HardwareResponse {
     ok: boolean;
     model: string;
+    host_os?: HostOS;
     memory: Dimm[] | null;
     nvme: Nvme[] | null;
     bays: Bay[] | null;
@@ -489,9 +497,19 @@ export interface LedNetworkPort {
     max: number;
 }
 
+export type SavedLedEffect = 'static' | 'breath' | 'blink' | 'rainbow' | 'temperature' | 'off';
+export type SavedLedEffects = Record<string, SavedLedEffect>;
+
+export interface LedSavedReply {
+    ok: true;
+    /** Persisted selection only, not controller readback. Provided by the TrueNAS transport. */
+    saved_effects?: SavedLedEffects;
+}
+
 /** `ugreen-led-ctl status` through led/api.php?action=status. */
 export interface LedStatusResponse extends LedStatus {
     ok: boolean;
+    saved_effects?: SavedLedEffects;
     foreign_monitor: boolean;
     model: string;
     bays: number;
@@ -551,6 +569,8 @@ export interface LedBay {
     status: string;
     error: boolean;
     standby: boolean;
+    /** False when the host cannot currently determine whether the drive is asleep. */
+    standby_known?: boolean;
     temp: number | null;
     errors: number;
     temp_hot: number;

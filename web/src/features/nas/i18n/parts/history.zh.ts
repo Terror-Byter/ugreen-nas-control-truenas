@@ -1,10 +1,15 @@
 import type { historyEn } from './history.en';
 
 export const historyZh: Record<keyof typeof historyEn, string> = {
+    'hist.inspect': '轻触图表或将指针移到图表上查看精确值。图表获得焦点后，可用方向键、Home 或 End 选择数据；Escape 清除读数。',
     'nav.history': '历史记录',
     'hist.sub': '每个风扇的运行情况，以及是哪个来源决定了它的转速。',
     'hist.title': '风扇历史',
     'hist.note': '仅保存在风扇服务的内存中，不会写入 U 盘（Flash）。服务重启后历史重新开始。',
+    'hist.passive_note': '被动监测将风扇读数保存在内存中，直至 NAS 重启。',
+    'hist.passive_summary': '{name}，{min} 至 {max} 转/分。最近一次采样时间为 {time}，转速为 {rpm} 转/分。',
+    'hist.passive_latest': '最近一次采样：{time}',
+    'hist.passive_empty': '此时间段内未记录到被动读数。',
     'hist.since': '记录始于 {time}',
     'hist.range': '时间范围',
     'hist.range_1h': '1 小时',
@@ -47,6 +52,7 @@ export const historyZh: Record<keyof typeof historyEn, string> = {
     'hist.mod.quiet': '静音时段上限',
     'hist.mod.mover': 'Mover 提高了转速',
     'hist.mod.parity': '奇偶校验提高了转速',
+    'hist.mod.pool_scan': 'ZFS scrub/resilver',
     'hist.mod.job': 'Mover 或奇偶校验提高了转速',
     'hist.mod.floor': '最低转速',
     'hist.mod.shape': '斜率或死区',

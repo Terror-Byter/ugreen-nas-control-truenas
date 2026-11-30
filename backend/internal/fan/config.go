@@ -96,8 +96,11 @@ func readValues(path string) map[string]string {
 
 // LoadConfig reads the settings; anything missing or broken keeps its default.
 func LoadConfig(path string) Config {
+	return configFromValues(readValues(path), explicitControlOptIn && path == platformFanConfig)
+}
+
+func configFromValues(v map[string]string, requireControlOptIn bool) Config {
 	c := defaultConfig()
-	v := readValues(path)
 
 	warn := func(key string) {
 		c.Warnings = append(c.Warnings, fmt.Sprintf("setting %s=%q is not valid, using the default", key, truncate(v[key], 40)))
@@ -140,6 +143,10 @@ func LoadConfig(path string) Config {
 	c.StallNotify = v["stall_notify"] != "0"
 	c.IgnoreDrives = parseDriveList(v["ignore_drives"])
 	c.FanControl = v["fan_control"] != "0"
+	if requireControlOptIn && v["fan_control"] != "1" {
+		c.FanControl = false
+		c.Mode = "bios"
+	}
 	c.CaseFollowsCPU = v["case_follows_cpu"] == "1"
 
 	c.deriveGroups()

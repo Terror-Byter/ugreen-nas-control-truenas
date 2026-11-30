@@ -24,6 +24,10 @@ export const en = {
     'nav.group_leds': 'LEDs',
     'nav.group_system': 'System',
 
+    'head.paused': 'Updates paused',
+    'head.reconnecting': 'Reconnecting…',
+    'head.delayed': 'Readings delayed',
+    'head.sign_in': 'Sign in again',
     'head.connecting': 'Connecting…',
     'head.online': 'Online',
     'head.night': 'Night mode',

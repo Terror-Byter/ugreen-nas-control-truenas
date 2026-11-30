@@ -121,6 +121,9 @@ func (c *Ctl) notifyDir() string {
 
 // unreadAlerts counts unread Unraid notifications at or above alert_level.
 func (c *Ctl) unreadAlerts() int {
+	if c.Env.NativeStatus != "" {
+		return c.nativeAlerts()
+	}
 	level := c.get("alert_level", "warning")
 	dir := c.notifyDir() + "/unread"
 	count := 0
@@ -179,7 +182,7 @@ func (c *Ctl) shutdownSignal(test string) int {
 			}
 			levels = append(levels, second)
 		}
-		if lv := strings.Join(levels, "\n"); lv != "0" && lv != "6" {
+		if lv := strings.Join(levels, "\n"); lv != "0" && lv != "6" && !c.nativeShutdownActive() {
 			return 0
 		}
 
@@ -252,7 +255,7 @@ func (c *Ctl) alertTick(force string) int {
 		})
 
 		if last != "alert" {
-			c.log("Unraid alert: power LED signals " + strconv.Itoa(count) + " unread notification(s)")
+			c.log(platformAlertLabel + ": power LED signals " + strconv.Itoa(count) + " unread notification(s)")
 		}
 		return 0
 	}

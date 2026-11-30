@@ -27,6 +27,7 @@
     "tools/check-models.ts",
     "tools/lint.ts",
     "../scripts/kernel-canary*.ts",
+    "../truenas/*.ts",
     "../docs/site/*.ts",
     "../docs/tools/*.ts"
   ]

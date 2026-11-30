@@ -18,6 +18,11 @@ func TestFixtureSystemPathsAreIsolated(t *testing.T) {
 			continue
 		}
 		switch field.Name {
+		case "NativeStatus":
+			// Empty disables the optional native adapter on the upstream build.
+			if env.Field(i).String() == "" {
+				continue
+			}
 		case "Product", "Now", "Tool":
 			continue
 		case "Proc":

@@ -63,7 +63,13 @@ func runLoopRead(t *testing.T, cfg string, clock time.Time, rivals []conflict.Co
 	defer func(old string) { historyPath = old }(historyPath)
 	historyPath = ""
 	if observe != nil {
-		historyPath = filepath.Join(dir, "history.sock")
+		// t.TempDir includes the test name, exceeding macOS's Unix socket path limit.
+		socketDir, err := os.MkdirTemp("", "h")
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = os.RemoveAll(socketDir) })
+		historyPath = filepath.Join(socketDir, "s")
 	}
 	set(&biosPath, "bios")
 	set(&lockPath, "lock")

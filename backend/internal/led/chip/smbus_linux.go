@@ -44,11 +44,12 @@ type smbusIoctlData struct {
 }
 
 type bus struct {
-	path string
-	file *os.File
-	lock *os.File
-	dw   *dwI2C // DXP4800 GT without a kernel driver: the controller is driven through /dev/mem
-	gt   bool   // DXP4800 GT: SMBus block writes instead of I2C block writes
+	path        string
+	file        *os.File
+	lock        *os.File
+	dw          *dwI2C // DXP4800 GT without a kernel driver: the controller is driven through /dev/mem
+	gt          bool   // DXP4800 GT: SMBus block writes instead of I2C block writes
+	gtBigEndian bool   // checksum fallback selected for this open, locked bus
 }
 
 func ioctl(fd, request, arg uintptr) error {
@@ -350,7 +351,56 @@ func (b *bus) readByte(command byte) (byte, error) {
 
 // change sends one command and waits until the controller confirms it (see framesFor for the frame order).
 func (b *bus) change(id, command byte, params [4]byte) error {
+	if b.gtBigEndian && getLayout() == "gt" {
+		return b.changeGTBigEndian(id, command, params)
+	}
 	return asRejected(sendFrames(b, framesFor(b.gt), id, command, params), b.detect)
+}
+
+// changeGTBigEndian uses the vendor GT checksum order, without resetting the MCU
+// or changing other LED channels. It is reached only after a readback mismatch.
+// Protocol reference: ugreen-opensource/kernel-6.12 drivers/ugreen/leds-mcu.c.
+func (b *bus) changeGTBigEndian(id, command byte, params [4]byte) error {
+	if getLayout() != "gt" {
+		return errors.New("GT checksum fallback requires the GT layout")
+	}
+	if err := asRejected(sendFrame(b, frameIdx, id, command, params), b.detect); err != nil {
+		return err
+	}
+	b.gtBigEndian = true
+	return nil
+}
+
+// initializeGT implements the vendor's GT startup handoff as protocol facts.
+// The zero-period blink is an initialization operation, not a user blink mode.
+// Unlike a warm reboot, removing AC power reproduces the need for this sequence.
+func (b *bus) initializeGT() (bool, error) {
+	if getLayout() != "gt" {
+		return false, errors.New("startup handoff requires the GT layout")
+	}
+	identity, err := b.readWord(0x5a)
+	if err != nil {
+		return false, err
+	}
+	if identity != 0xc5b2 {
+		return false, fmt.Errorf("unsupported GT LED controller identity: 0x%04x", identity)
+	}
+	for _, step := range []struct {
+		command byte
+		params  [4]byte
+	}{
+		{cmdBlink, [4]byte{}},
+		{cmdBrightness, [4]byte{255}},
+		{cmdColor, [4]byte{255, 255, 255}},
+		{cmdOnOff, [4]byte{255}},
+		{cmdBrightness, [4]byte{255}},
+	} {
+		if err := b.changeGTBigEndian(0, step.command, step.params); err != nil {
+			return true, err
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	return true, nil
 }
 
 // detect reads one byte from the controller address, as i2cdetect does; the DesignWare path has no such transfer.

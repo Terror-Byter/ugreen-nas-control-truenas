@@ -1,0 +1,58 @@
+services:
+  monitor:
+    image: ${UGREEN_IMAGE:-ugreen-nas-control-truenas:monitor-dev}
+    platform: linux/amd64
+    user: '33:33'
+    ports:
+      - '38443:8443'
+    read_only: true
+    logging:
+      driver: none
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:mode=1777,nosuid,nodev,noexec
+    volumes:
+      - type: bind
+        source: ${UGREEN_DATA_DIR:?Set the verified SSD data directory}/config
+        target: /config
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ${UGREEN_DATA_DIR:?Set the verified SSD data directory}/logs
+        target: /logs
+        bind: { create_host_path: false }
+      - type: bind
+        source: /sys/class/dmi/id/product_name
+        target: /host/sys/class/dmi/id/product_name
+        read_only: true
+        bind: { create_host_path: false }
+      # Optional explicit hwmon bindings are documented in README.md.
+    restart: unless-stopped
+
+x-portals:
+  - name: Web UI
+    host: 0.0.0.0
+    port: 38443
+    scheme: https
+    path: /
+
+x-notes: |
+  # UGREEN NAS Control for TrueNAS
+
+  An unofficial port for fan control, front-panel LEDs, and hardware monitoring.
+  Verified on the UGREEN NASync DXP4800 GT with TrueNAS SCALE 25.10.8.
+
+  ## Using this app
+
+  - Use **Web UI** to open the HTTPS dashboard.
+  - This container is only the dashboard. Fans and LEDs are managed by separately installed native helpers. Stopping or deleting the dashboard does not stop or remove those helpers.
+  - The dashboard runs unprivileged as UID/GID 33 with a read-only root filesystem. Keep administrator login enabled; optional Guest View is read-only.
+  - The watchdog was observed re-arming on reboot and reloading on a feed. Reset after an actual freeze and reliable SATA standby detection are not verified.
+
+  ## Project and support
+
+  - [TrueNAS port and release status](https://github.com/Terror-Byter/ugreen-nas-control-truenas)
+  - TrueNAS port maintainers: Terror-Byter, Mike (Sproxsie).
+  - Use the dashboard's **Feedback** page to prepare a report for this port. Nothing is sent automatically.
+  - [Original project and credits](https://ugreen-nas-control.github.io/ugreen-nas-control/#credits). The original Unraid project does not handle support for the TrueNAS port.

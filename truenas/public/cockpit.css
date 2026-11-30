@@ -1,0 +1,112 @@
+/* Standalone host frame; the application itself uses the original styles. */
+html,
+body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background: #0e1217;
+}
+body {
+    font-family:
+        Inter,
+        system-ui,
+        -apple-system,
+        'Segoe UI',
+        sans-serif;
+}
+#unc {
+    min-height: 100vh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+}
+#unc .unc-main {
+    min-width: 0;
+}
+
+/* Unraid's installer and Mover have no counterpart here. Native management stays available in Settings. */
+#unc .unc-channel,
+#unc .unc-form:has([data-sj-mode='mover']) {
+    display: none;
+}
+
+#unc #unc-curves-block:not(:has(.unc-measure-bar)) #native-calibration-cancel {
+    display: none;
+}
+
+/* Match the existing LAN temperature amber. Text only: warning bars, LED previews
+   and the hardware effects retain their own state colours. */
+#unc {
+    --unc-temperature-text: #f59e0b;
+}
+#unc[data-theme='light'] {
+    --unc-temperature-text: #855100;
+}
+#unc .unc-temperature-value {
+    color: var(--unc-temperature-text);
+    fill: var(--unc-temperature-text);
+}
+#unc .unc-temperature-chip {
+    background: transparent;
+    fill: none;
+}
+
+#unc-login-panel [hidden] { display: none !important; }
+#unc-login-panel form + form {
+    margin-top: 1.5rem;
+    border-top: 1px solid var(--unc-border);
+    padding-top: 1.25rem;
+}
+#unc-login-panel .unc-login-fields {
+    display: grid;
+    gap: .85rem;
+    width: 100%;
+    max-width: 36rem;
+    margin-block: .7rem;
+}
+#unc-login-panel .unc-login-field {
+    display: grid;
+    gap: .35rem;
+    min-width: 0;
+}
+#unc-login-panel .unc-login-field label {
+    font-size: .9em;
+    font-weight: 600;
+}
+#unc-login-panel .unc-login-field input[type='password'] {
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: .55rem .75rem;
+    background: var(--unc-card-2);
+    border: 1px solid color-mix(in srgb, var(--unc-muted) 55%, var(--unc-border));
+    border-radius: .55rem;
+    color: var(--unc-text);
+    cursor: text;
+}
+#unc-login-panel .unc-login-field input[type='password']:focus-visible {
+    border-color: var(--unc-accent);
+}
+#unc-login-panel .unc-login-field input[type='password']:disabled {
+    opacity: .65;
+    cursor: wait;
+}
+#unc-login-panel h3 { margin: 0 0 .65rem; }
+#unc-login-panel button { margin-top: .65rem; }
+.unc-login-banner { margin: .75rem; }
+
+#unc-feedback .unc-fb-step { display: grid; gap: .6rem; }
+#unc-feedback .unc-fb-step h3 { margin: 0; }
+#unc-feedback textarea, #unc-feedback pre {
+    width: 100%;
+    max-width: 50rem;
+    padding: .65rem .8rem;
+    border: 1px solid var(--unc-border);
+    border-radius: .55rem;
+    background: var(--unc-card-2);
+    color: var(--unc-text);
+}
+#unc-feedback textarea { font: inherit; resize: vertical; }
+#unc-feedback pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+#unc-feedback input[type='checkbox'] { all: revert; }
+#unc-feedback [hidden] { display: none !important; }

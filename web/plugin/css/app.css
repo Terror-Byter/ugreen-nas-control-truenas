@@ -438,6 +438,12 @@
     border-color: #3a4757;
 }
 
+.unc .unc-effect.is-saving {
+    outline: 2px dashed currentColor;
+    outline-offset: -3px;
+    cursor: progress;
+}
+
 .unc .unc-effect.active {
     border: 2px solid var(--unc-accent);
     background: rgba(47, 124, 246, .12);
@@ -1024,6 +1030,10 @@
     stroke: var(--unc-accent);
     stroke-width: 2;
 }
+
+.unc-chart.can-drag-points { touch-action: none; }
+.unc-chart .point-hit { fill: transparent; cursor: grab; }
+.unc-chart.dragging-point, .unc-chart.dragging-point .point-hit { cursor: grabbing; }
 
 .unc-chart .minband {
     fill: rgba(245, 158, 11, .08);
@@ -2165,7 +2175,7 @@
 
 .unc-sn-devs {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
     gap: var(--card-gap);
 }
 
@@ -2218,14 +2228,18 @@
 .unc-sn-badges { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
 .unc-sn-badges:empty { display: none; }
 
-.unc-sn-vals { display: flex; gap: 18px; justify-content: flex-end; }
+.unc-sn-vals { display: flex; grid-column: -2 / -1; gap: 18px; justify-content: flex-end; }
 .unc-sn-vals .unc-stat { min-width: 64px; }
 .unc-sn-vals .unc-stat small { font-size: 11px; }
 .unc-sn-vals .unc-t { font-size: 15px; }
 .unc-sn-row .unc-glyph { margin: 0; }
 
-@container uncmain (max-width: 760px) {
+/* Two dense rows need room for names, steering badges and multiple readings. */
+@container uncmain (max-width: 1100px) {
     .unc-sn-list { grid-template-columns: minmax(0, 1fr); }
+}
+
+@container uncmain (max-width: 760px) {
     .unc-sn-row { grid-template-columns: 22px minmax(0, 1fr) auto; }
     .unc-sn-badges { grid-column: 2 / -1; grid-row: 2; justify-content: flex-start; }
     .unc-sn-row.multi .unc-sn-vals { grid-column: 2 / -1; grid-row: 3; justify-content: flex-start; }

@@ -126,7 +126,7 @@ func TestActiveJob(t *testing.T) {
 		want string
 	}{
 		{JobStatus{}, ""}, {JobStatus{Mover: true}, "mover"}, {JobStatus{Parity: true}, "parity"},
-		{JobStatus{true, true}, "mover"}, // higher pct wins
+		{JobStatus{Mover: true, Parity: true}, "mover"}, // higher pct wins
 	} {
 		if got, _ := ActiveJob(m, p, tc.run); got != tc.want {
 			t.Errorf("%+v: %q, want %q", tc.run, got, tc.want)
@@ -135,10 +135,10 @@ func TestActiveJob(t *testing.T) {
 	if got, _ := ActiveJob(Job{"off", 50}, p, JobStatus{Mover: true}); got != "" {
 		t.Errorf("job set to off still counts: %q", got)
 	}
-	if got, _ := ActiveJob(m, p, JobStatus{true, true}); got != "mover" {
+	if got, _ := ActiveJob(m, p, JobStatus{Mover: true, Parity: true}); got != "mover" {
 		t.Error(got)
 	}
-	if got, _ := ActiveJob(Job{"floor", 20}, p, JobStatus{true, true}); got != "parity" {
+	if got, _ := ActiveJob(Job{"floor", 20}, p, JobStatus{Mover: true, Parity: true}); got != "parity" {
 		t.Errorf("tie or lower: %q", got)
 	}
 }

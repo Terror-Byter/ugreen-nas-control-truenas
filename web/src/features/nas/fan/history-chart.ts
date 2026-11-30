@@ -92,10 +92,15 @@ export function fanChart(track: FanTrack, h: FanHistoryResponse, range: FanHisto
 
     // Time grid and labels
     const ticks = timeTicks(from, to, range, zoneOffset(to));
+    let lastLabel = -Infinity;
     for (const tick of ticks) {
         const x = g.x(tick);
         out += `<line class="vgrid" x1="${num(x)}" x2="${num(x)}" y1="${g.rows.speed[0]}" y2="${bottom}"/>`;
-        out += `<text class="axis" x="${num(x)}" y="${bottom + 16}" text-anchor="middle">${clock(tick)}</text>`;
+        const labelX = Math.max(L + 18, Math.min(right - 18, x));
+        if (labelX - lastLabel >= 48) {
+            out += `<text class="axis" x="${num(labelX)}" y="${bottom + 16}" text-anchor="middle">${clock(tick)}</text>`;
+            lastLabel = labelX;
+        }
     }
 
     // Row grids and axes
@@ -140,7 +145,7 @@ export function fanChart(track: FanTrack, h: FanHistoryResponse, range: FanHisto
     const [ma, mb] = g.rows.mods;
     const strips: [number, string][] = [
         [MOD.quiet, 'quiet'],
-        [MOD.mover | MOD.parity, 'job'],
+        [MOD.mover | MOD.parity | MOD.pool_scan, 'job'],
         [MOD.floor, 'floor']
     ];
     const sh = (mb - ma) / strips.length;

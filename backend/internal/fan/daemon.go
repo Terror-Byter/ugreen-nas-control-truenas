@@ -20,10 +20,10 @@ import (
 )
 
 var (
-	configPath = envOr("UGREEN_FAN_CONFIG", "/boot/config/plugins/ugreen-nas-control/fan.cfg")
+	configPath = envOr("UGREEN_FAN_CONFIG", platformFanConfig)
 	statePath  = envOr("UGREEN_FAN_STATE", "/var/run/ugreen-nas-control.json")
 	biosPath   = envOr("UGREEN_FAN_BIOS", "/var/run/ugreen-nas-control.bios")
-	notifyCmd  = "/usr/local/emhttp/webGui/scripts/notify"
+	notifyCmd  = platformNotifyCmd
 )
 
 var (
@@ -507,10 +507,10 @@ func notify(id string) {
 		"-i", "alert")
 }
 
-// notifyTimeout bounds one run of the Unraid notify script (a variable for tests).
+// notifyTimeout bounds one notification delivery (a variable for tests).
 var notifyTimeout = 10 * time.Second
 
-// notifier runs the notify script in the background: never under the hardware lock, never longer than notifyTimeout,
+// notifier delivers platform notifications in the background: never under the hardware lock, never longer than notifyTimeout,
 // and at most one run per key at a time (a hung script drops the repeats instead of piling up processes).
 type notifier struct {
 	mu   sync.Mutex
@@ -538,7 +538,7 @@ func (n *notifier) send(key string, args ...string) {
 		}()
 		ctx, cancel := context.WithTimeout(context.Background(), notifyTimeout)
 		defer cancel()
-		_ = exec.CommandContext(ctx, notifyCmd, args...).Run()
+		_ = exec.CommandContext(ctx, notifyCmd, platformNotifyArgs(args)...).Run()
 	}()
 }
 
@@ -632,6 +632,9 @@ func (r sensorSource) Read(ctx context.Context, spec InputSpec) (float64, bool) 
 		if t := r.s.MaxNVMeExcept(r.c.IgnoreDrives); t != nil {
 			return float64(*t), true
 		}
+	case "hdd":
+		v := hottestHDD(r.s, r.c.IgnoreDrives)
+		return v.v, v.ok
 	case "disk_max", "disk_avg":
 		sum, n, hottest := 0, 0, 0
 		for _, d := range r.s.Disks {

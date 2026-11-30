@@ -85,10 +85,13 @@ test('every registry capability has a row text and a results line, and the forms
     expect(form('model')).toMatch(/id: results[\s\S]*?required: true/);
 });
 
-test('the model and bug forms need the device data and tell where it comes from; the report field is gone', () => {
-    const model = form('model');
-    expect(model).toMatch(/id: diag[\s\S]*?placeholder: [\s\S]*?required: true/);
-    expect(model).not.toContain('id: report');
-    expect(form('bug')).not.toContain('id: report');
-    expect(form('bug')).toMatch(/id: diag[\s\S]*?placeholder: "Paste the copied device data, or write why it's not possible\."[\s\S]*?required: true/);
+test('TrueNAS model and bug forms explain optional diagnostics without requesting private data', () => {
+    for (const template of [form('model'), form('bug')]) {
+        const diagnostic = template.split('id: diag')[1]?.split('  - type:')[0] ?? '';
+        expect(diagnostic).toContain('TrueNAS app');
+        expect(diagnostic).toContain('Do not include passwords, private keys');
+        expect(diagnostic).not.toContain('required: true');
+        expect(template).not.toContain('id: report');
+        expect(template).not.toContain('/usr/local/emhttp/');
+    }
 });

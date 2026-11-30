@@ -326,7 +326,7 @@ func parseInput(s string, top bool) (InputSpec, error) {
 		if !hasArg && top {
 			return InputSpec{}, nil
 		}
-	case "cpu", "nvme", "gpu", "hba":
+	case "cpu", "nvme", "hdd", "gpu", "hba":
 		if !hasArg {
 			return InputSpec{Kind: kind}, nil
 		}

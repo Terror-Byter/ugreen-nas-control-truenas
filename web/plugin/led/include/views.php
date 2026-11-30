@@ -266,7 +266,7 @@
 
             <label for="ulc-night-brightness" data-i18n="night.brightness">Helligkeit nachts</label>
             <div class="ulc-inline">
-                <input type="range" id="ulc-night-brightness" min="1" max="100" step="1" value="8">
+                <input type="range" id="ulc-night-brightness" min="0" max="100" step="1" value="8">
                 <output class="ulc-value" id="ulc-night-brightness-value" for="ulc-night-brightness">8%</output>
             </div>
         </div>

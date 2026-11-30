@@ -9,6 +9,7 @@ export const inputsZh: Record<keyof typeof inputsEn, string> = {
     'inputs.kind_disk_max': '最热的硬盘',
     'inputs.kind_disk_avg': '硬盘平均值',
     'inputs.kind_nvme': 'NVMe',
+    'inputs.kind_hdd': '机械硬盘（最高温度）',
     'inputs.kind_gpu': 'GPU',
     'inputs.kind_hba': 'SAS/RAID 控制器 (HBA)',
     'inputs.kind_nic': '网络 {name}',

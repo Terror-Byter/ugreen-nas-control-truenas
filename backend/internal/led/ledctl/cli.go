@@ -72,7 +72,7 @@ func (c *Ctl) Main(ctx context.Context, args []string) int {
 	// Every command except help talks to the controller (tests bring their own tool).
 	if !c.Env.ToolFromEnv {
 		switch cmd {
-		case "help", "-h", "--help", "cs201x":
+		case "help", "-h", "--help", "cs201x", "status-readonly", "bays":
 		default:
 			if c.isCS201x() {
 				break // no SMBus: the LEDs sit in the embedded controller
@@ -92,6 +92,8 @@ func (c *Ctl) Main(ctx context.Context, args []string) int {
 		return c.smbusCommand()
 	case "status":
 		return c.status()
+	case "status-readonly":
+		return c.statusView(false)
 	case "list":
 		c.out("%s", c.listJSON())
 		return 0
@@ -123,7 +125,13 @@ func (c *Ctl) Main(ctx context.Context, args []string) int {
 		return c.shutdownSignal(arg(args, 1))
 	case "power-restore":
 		c.restorePower()
-		return c.alertTick("--force")
+		status := c.alertTick("--force")
+		// The TrueNAS supervisor checks the process result. An alert no-op
+		// does not mean that restoring the saved power LED failed.
+		if platformPowerRestoreNoopOK && status == 1 {
+			return 0
+		}
+		return status
 	case "fx":
 		return c.fxCommand(orDef(arg(args, 1), "status"))
 	case "identify":
@@ -139,6 +147,9 @@ func (c *Ctl) Main(ctx context.Context, args []string) int {
 		}
 		return c.identifyStop(arg(args, 1), arg(args, 2))
 	case "_after":
+		if len(args) < 2 {
+			return 2
+		}
 		// Internal: the detached timer of identify and shutdown --test.
 		return c.after(ctx, args[1:])
 

@@ -426,7 +426,7 @@ export function bayHtml(bay: Bay, led = false): string {
         return `
             <div class="unc-nbay empty">
                 <span class="no">${no}</span>
-                <span class="info empty">${escapeHtml(t('case.empty'))}</span>
+                <span class="info empty">${escapeHtml(bay.occupancy_unknown ? '—' : t('case.empty'))}</span>
                 <span class="knob"></span>
                 ${bar('')}
             </div>`;
@@ -435,9 +435,9 @@ export function bayHtml(bay: Bay, led = false): string {
     const state = bay.standby ? 'standby' : tempClass(bay.temp, kind) || 'ok';
     const info = bay.standby ? t('case.standby') : degCompact(bay.temp);
     return `
-        <div class="unc-nbay" title="${escapeHtml([bay.role, bay.id || bay.model].filter(Boolean).join(' · '))}">
+        <div class="unc-nbay is-populated" title="${escapeHtml([bay.role, bay.id || bay.model].filter(Boolean).join(' · '))}">
             <span class="no">${no}</span>
-            <span class="info ${state}">${escapeHtml(info)}</span>
+            <span class="info ${state}${!bay.standby && bay.temp != null ? ' unc-temperature-value' : ''}" data-bay-temperature="${bay.bay}">${escapeHtml(info)}</span>
             <span class="role">${escapeHtml(bay.role || bay.device)}</span>
             <span class="size">${escapeHtml([fmtSize(bay.size_bytes), t(bay.hdd ? 'case.hdd' : 'case.ssd')].join(' · '))}</span>
             <span class="knob"></span>

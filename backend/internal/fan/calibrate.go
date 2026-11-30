@@ -20,7 +20,7 @@ import (
 // reboot), the progress in /var/run. While a measurement runs the daemon keeps running but leaves the fans alone:
 // it pauses as long as the pause file is fresh, so a crashed measurement hands control back within seconds.
 var (
-	calibPath      = envOr("UGREEN_FAN_CALIB", filepath.Join(filepath.Dir(configPath), "fan_rpm.json"))
+	calibPath      = envOr("UGREEN_FAN_CALIB", platformSettingsPath("fan_rpm.json"))
 	calibStatePath = envOr("UGREEN_FAN_CALIB_STATE", "/var/run/ugreen-nas-control.calibrate.json")
 	calibPausePath = envOr("UGREEN_FAN_CALIB_PAUSE", "/var/run/ugreen-nas-control.calibrate.pause")
 	calibLockPath  = envOr("UGREEN_FAN_CALIB_LOCK", "/var/run/ugreen-nas-control.calibrate.lock")

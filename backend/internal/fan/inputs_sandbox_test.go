@@ -51,7 +51,7 @@ func TestDefaultSandboxLimits(t *testing.T) {
 	if scriptTimeout != 2*time.Second || scriptMaxOut != 64 || slowTTL != 10*time.Second {
 		t.Fatalf("limits changed: %v %d %v", scriptTimeout, scriptMaxOut, slowTTL)
 	}
-	if sensorsDir != "/boot/config/plugins/ugreen-nas-control/sensors.d" {
+	if sensorsDir != platformSensorsDir {
 		t.Fatalf("script folder %q", sensorsDir)
 	}
 }

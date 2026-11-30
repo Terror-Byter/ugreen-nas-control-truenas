@@ -1,7 +1,7 @@
 // The LED pages (Overview, Drives, Night mode, System) inside the NAS page. One closure over the page state;
 // the pure parts (texts, theme, api client) live in ../shared and ./text.
 import { createClient, errorMessage } from '../../core/api';
-import type { LedBay, LedNetworkPort, LedGet, LedPost, LedSchedule, LedState, LedStatusResponse, LedWriteAction } from '../../core/contract';
+import type { LedBay, LedNetworkPort, LedGet, LedPost, LedSchedule, LedState, LedStatusResponse, LedWriteAction, LedSavedReply, SavedLedEffects } from '../../core/contract';
 import { hit, setRangeFill } from '../../core/dom';
 import { degCompact, linkSpeed, speedShort, tempValue } from '../../core/format';
 import { hexToRgb, levelFromPercent, normalizeHex, rgbToHex } from '../../core/color';
@@ -75,6 +75,7 @@ function main(root: HTMLElement): void {
         order: string[];
         leds: Record<string, UiLed>;
         status: Partial<LedStatusResponse>;
+        savedEffects?: SavedLedEffects | undefined;
         bayInfo: LedBay[];
         schedule: LedSchedule | null;
         busy: number;
@@ -168,7 +169,7 @@ function main(root: HTMLElement): void {
 
     // Every write counts twice (start, end), so a read that was in flight while a
     // write ran can be told apart and dropped: its values are older than the write.
-    const client = createClient<LedGet, LedPost>({
+    const client = createClient<LedGet, LedPost, { [A in keyof LedPost]: LedSavedReply }>({
         base: API,
         csrf: () => window.UGREEN_LED_CSRF_TOKEN || '',
         reads: 'shared',
@@ -184,7 +185,8 @@ function main(root: HTMLElement): void {
         state.writeSeq++;
 
         try {
-            await client.post(action, params);
+            const reply = await client.post(action, params);
+            if (reply.saved_effects) state.savedEffects = reply.saved_effects;
         } finally {
             state.writeSeq++;
         }
@@ -202,9 +204,10 @@ function main(root: HTMLElement): void {
         }
     }
 
-    async function run(action: () => Promise<unknown>, success?: string): Promise<void> {
+    async function run(action: () => Promise<unknown>, success?: string, effectSave = false): Promise<void> {
         try {
             await action();
+            if (effectSave && state.savedEffects) renderEffects();
             if (success) toast(success);
         } catch (error) {
             toast(errorMessage(error), 'error');
@@ -221,10 +224,13 @@ function main(root: HTMLElement): void {
     const ALL_POLL_MS = 10000;
 
     async function loadStatus(maxAge = 0): Promise<void> {
+        const seq = state.writeSeq;
         try {
             const data = await get('status', maxAge);
+            if (seq !== state.writeSeq) return;
 
             state.status = data;
+            state.savedEffects = data.saved_effects;
             state.model = data.model || 'UGREEN NAS';
 
             const order = Array.isArray(data.leds) ? data.leds : [];
@@ -242,6 +248,10 @@ function main(root: HTMLElement): void {
             renderDisplay();
             renderNetwork();
             renderShutdown();
+            // The software-effect selection comes from status, not the parallel
+            // hardware preview or the slower bay inventory response.
+            renderEffects();
+            renderFxSettings();
             await loadBays(maxAge);
         } catch (error) {
             renderStatus();
@@ -266,10 +276,9 @@ function main(root: HTMLElement): void {
 
         try {
             const data = await get('all', maxAge);
-            window.UNCLedFx.stamp(data.leds);
-
             // A write ran while this read was in flight; its own refresh follows.
             if (state.busy || seq !== state.writeSeq) return;
+            window.UNCLedFx.stamp(data.leds);
 
             const leds: Record<string, UiLed> = {};
 
@@ -289,7 +298,9 @@ function main(root: HTMLElement): void {
             state.leds = leds;
             render();
         } catch (error) {
-            renderStatus();
+            if (state.busy || seq !== state.writeSeq) return;
+            state.leds = {};
+            render();
         }
     }
 
@@ -339,7 +350,11 @@ function main(root: HTMLElement): void {
     function paintLed(element: HTMLElement, led: string): void {
         const s = state.leds[led];
 
-        if (!s) return;
+        if (!s) {
+            window.UNCLedFx.paint(element, undefined, led, state.status);
+            element.title = ledLabel(led);
+            return;
+        }
 
         const { r, g, b } = hexToRgb(s.color);
 
@@ -468,17 +483,15 @@ function main(root: HTMLElement): void {
         q<HTMLInputElement>('input[type="text"]', container).value = value.toUpperCase();
     }
 
-    function currentEffect(leds: string[]): string | null {
+    function currentEffect(leds: string[], useSaved = false): string | null {
         const effects = leds.map(led => {
-            const s = state.leds[led];
-
-            if (!s) return null;
-            if (s.brightness === 0) return 'off';
+            if (useSaved && state.savedEffects?.[led]) return state.savedEffects[led];
+            const sample = state.leds[led];
+            if (!sample) return null;
+            if (!sample.brightness) return 'off';
             if (fxOn(led)) return state.status.fx;
-
-            return s.effect === 'none' ? 'static' : s.effect;
+            return sample.effect === 'none' ? 'static' : sample.effect;
         });
-
         return effects.length && effects.every(effect => effect && effect === effects[0]) ? (effects[0] ?? null) : null;
     }
 
@@ -497,13 +510,17 @@ function main(root: HTMLElement): void {
         });
     }
 
+    let effectSaving = false;
+
     function renderEffects() {
         for (const group of GROUPS) {
             const leds = groupLeds(group);
-            const active = leds.length ? currentEffect(leds) : null;
+            const active = currentEffect(leds, true);
 
             qa<HTMLButtonElement>(`[data-effects="${group}"] [data-effect]`).forEach(button => {
-                button.classList.toggle('active', button.dataset.effect === active);
+                const pressed = button.dataset.effect === active;
+                button.classList.toggle('active', pressed);
+                button.setAttribute('aria-pressed', String(pressed));
                 button.disabled = !leds.length;
             });
         }
@@ -598,11 +615,15 @@ function main(root: HTMLElement): void {
             q('[data-brightness-value]', row).textContent = `${range.value}%`;
 
             const effect = row.querySelector<HTMLSelectElement>('[data-led-effect]');
-            if (effect) effect.value = currentEffect(leds) ?? '';
+            if (effect) effect.value = currentEffect(leds, true) ?? '';
         });
     }
 
-    async function loadSchedule() {
+    const nightPercent = (level: number): number => Math.round(level / 2.55);
+
+    let scheduleEdit = 0;
+
+    async function loadSchedule(edit = scheduleEdit) {
         try {
             state.schedule = await get('schedule');
         } catch (error) {
@@ -610,14 +631,14 @@ function main(root: HTMLElement): void {
         }
 
         const card = q('#ulc-night-card');
-        if (!card.contains(document.activeElement)) {
+        if (edit === scheduleEdit && !card.contains(document.activeElement)) {
             q<HTMLInputElement>('#ulc-night-enabled').checked = state.schedule.enabled;
             q<HTMLInputElement>('#ulc-night-start').value = state.schedule.start;
             q<HTMLInputElement>('#ulc-night-end').value = state.schedule.end;
             q<HTMLSelectElement>('#ulc-night-action').value = state.schedule.action;
 
             const slider = q<HTMLInputElement>('#ulc-night-brightness');
-            slider.value = String(Math.max(1, Math.round(state.schedule.brightness / 2.55)));
+            slider.value = String(nightPercent(state.schedule.brightness));
             setRangeFill(slider);
             q('#ulc-night-brightness-value').textContent = `${slider.value}%`;
         }
@@ -644,6 +665,7 @@ function main(root: HTMLElement): void {
     }
 
     function saveSchedule() {
+        const edit = scheduleEdit;
         const start = q<HTMLInputElement>('#ulc-night-start').value;
         const end = q<HTMLInputElement>('#ulc-night-end').value;
 
@@ -652,17 +674,22 @@ function main(root: HTMLElement): void {
             return;
         }
 
+        const percent = Number(q<HTMLInputElement>('#ulc-night-brightness').value);
+        const savedLevel = state.schedule?.brightness;
+        // Editing the schedule or its action should not quantize the stored dim level.
+        const brightness = savedLevel !== undefined && nightPercent(savedLevel) === percent ? savedLevel : levelFromPercent(percent);
+
         return run(async () => {
             await post('schedule', {
                 enabled: q<HTMLInputElement>('#ulc-night-enabled').checked ? '1' : '0',
                 start,
                 end,
                 night_action: q<HTMLSelectElement>('#ulc-night-action').value,
-                brightness: levelFromPercent(Number(q<HTMLInputElement>('#ulc-night-brightness').value))
+                brightness
             });
 
             await loadStatus();
-            await loadSchedule();
+            await loadSchedule(edit);
         }, t('night.saved'));
     }
 
@@ -742,7 +769,7 @@ function main(root: HTMLElement): void {
 
             // In status mode a spun-down disk's LED differs from its setting.
             const standby =
-                bay && bay.device && bay.standby && statusMode()
+                bay && bay.device && knownStandby(bay) && statusMode()
                     ? tRaw(`led.standby_${state.status.standby_mode || 'dim'}`, { pct: state.status.standby_level ?? 30 })
                     : '';
 
@@ -773,11 +800,12 @@ function main(root: HTMLElement): void {
                 } else if (bay.smart_warnings) {
                     text = 'SMART';
                     kind = 'warning';
-                } else if (bay.standby) {
+                } else if (knownStandby(bay)) {
                     text = t('bays.standby');
                     kind = 'standby';
                 } else {
-                    text = bay.temp != null ? `${tempValue(bay.temp)}°` : 'OK';
+                    text = bay.temp != null ? `${tempValue(bay.temp)}°` : bay.standby_known === false ? '—' : 'OK';
+                    if (bay.temp != null) kind = 'unc-temperature-value';
                 }
             }
 
@@ -790,8 +818,13 @@ function main(root: HTMLElement): void {
         });
     }
 
+    function knownStandby(bay: LedBay): boolean {
+        return bay.standby === true && bay.standby_known !== false;
+    }
+
     function bayCondition(bay: LedBay): string {
-        const parts = [bay.standby ? t('bays.standby') : bay.temp != null ? degCompact(bay.temp) : ''];
+        const parts = [knownStandby(bay) ? t('bays.standby') : bay.temp != null ? degCompact(bay.temp) : ''];
+        if (bay.standby_known === false) parts.push(tRaw('bays.standby_unavailable'));
         if (bay.errors > 0) parts.push(t('bays.errors', { n: bay.errors }));
         return parts.filter(Boolean).join(' · ');
     }
@@ -854,23 +887,24 @@ function main(root: HTMLElement): void {
         setColorInput(ensureColor('#ulc-shutdown-color', '#ff8c00'), rgbToHex(status.shutdown_color || '255 140 0'));
     }
 
-    function saveShutdown() {
+    async function saveShutdown(): Promise<boolean> {
         const hex = normalizeHex(q<HTMLInputElement>('#ulc-shutdown-color input[type="text"]').value);
 
         if (!hex) {
             toast(t('colors.invalid'), 'error');
-            return;
+            return false;
         }
 
-        return run(
-            () =>
-                post('shutdown', {
-                    enabled: q<HTMLInputElement>('#ulc-shutdown-enabled').checked ? '1' : '0',
-                    effect: q<HTMLSelectElement>('#ulc-shutdown-effect').value,
-                    ...hexToRgb(hex)
-                }),
-            t('shutdown.saved')
-        );
+        let saved = false;
+        await run(async () => {
+            await post('shutdown', {
+                enabled: q<HTMLInputElement>('#ulc-shutdown-enabled').checked ? '1' : '0',
+                effect: q<HTMLSelectElement>('#ulc-shutdown-effect').value,
+                ...hexToRgb(hex)
+            });
+            saved = true;
+        }, t('shutdown.saved'));
+        return saved;
     }
 
     function renderNetwork() {
@@ -1096,7 +1130,8 @@ function main(root: HTMLElement): void {
                     reverse: q<HTMLSelectElement>('#ulc-direction').value === 'backward' ? '1' : '0',
                     idle: q<HTMLInputElement>('#ulc-idle').checked ? '1' : '0'
                 }),
-            t('effect.applied', { name })
+            t('effect.applied', { name }),
+            true
         );
     }
 
@@ -1111,7 +1146,7 @@ function main(root: HTMLElement): void {
 
         preview(leds, effect === 'off' ? { brightness: 0 } : { effect: effect === 'static' ? 'none' : effect, on_ms: on, off_ms: off });
 
-        return run(() => setEffect(leds, effect), t('effect.applied', { name }));
+        return run(() => setEffect(leds, effect), t('effect.applied', { name }), true);
     }
 
     function applyBrightness(leds: string[], percent: number): Promise<void> {
@@ -1282,11 +1317,13 @@ function main(root: HTMLElement): void {
         autoSave(q('#ulc-shutdown-card'), saveShutdown);
 
         q('#ulc-shutdown-test').addEventListener('click', async () => {
-            await saveShutdown();
+            if (!(await saveShutdown())) return;
             run(() => post('shutdown_test', {}), t('shutdown.test_started'));
         });
         autoSave(q('#ulc-alert-card'), saveAlerts);
-        autoSave(q('#ulc-night-card'), saveSchedule);
+        const nightCard = q('#ulc-night-card');
+        nightCard.addEventListener('change', () => { scheduleEdit++; });
+        autoSave(nightCard, saveSchedule);
 
         const standbyLevel = q<HTMLInputElement>('#ulc-standby-level');
         standbyLevel.addEventListener('input', () => {
@@ -1319,11 +1356,17 @@ function main(root: HTMLElement): void {
         q<HTMLSelectElement>('#ulc-night-action').addEventListener('change', renderNight);
 
         for (const group of GROUPS) {
-            q(`[data-effects="${group}"]`).addEventListener('click', event => {
+            q(`[data-effects="${group}"]`).addEventListener('click', async event => {
                 const button = hit(event)?.closest<HTMLButtonElement>('[data-effect]');
-                if (!button || button.disabled) return;
+                if (!button || button.disabled || effectSaving) return;
 
-                applyEffect(groupLeds(group), button.dataset.effect as EffectId);
+                const effect = button.dataset.effect as EffectId;
+                effectSaving = true;
+                try {
+                    await applyEffect(groupLeds(group), effect);
+                } finally {
+                    effectSaving = false;
+                }
             });
         }
 

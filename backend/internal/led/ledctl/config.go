@@ -87,6 +87,10 @@ func (c *Ctl) applyLED(led string) int {
 	color := c.cfg[led+"_color"]
 	brightness := c.cfg[led+"_brightness"]
 	effect := c.cfg[led+"_effect"]
+	if platformExclusiveSoftwareEffect && c.fxName() != "" && strings.Contains(","+c.fxLEDs()+",", ","+led+",") {
+		// Use a steady light for software effects, including legacy configurations.
+		effect = "none"
+	}
 
 	if color != "" {
 		f := strings.Fields(color)

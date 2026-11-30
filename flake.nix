@@ -46,6 +46,7 @@
             just = pkgs.just;
             bun = bun144 pkgs;
             php = pkgs.php84;
+            python = pkgs.python3;
             go = pkgs.go_1_27; # matches `go 1.27.x` in backend/go.mod
             golangci-lint = pkgs.golangci-lint;
             govulncheck = pkgs.govulncheck;
@@ -53,7 +54,7 @@
             shfmt = pkgs.shfmt;
             php-cs-fixer = pkgs.php84Packages.php-cs-fixer;
             nixfmt = pkgs.nixfmt;
-            # no pyflakes (workflows run no python); it drags in python and clang
+            # actionlint does not use pyflakes; TrueNAS publisher fixtures use Python separately.
             actionlint = pkgs.actionlint.override { python3Packages.pyflakes = pkgs.emptyDirectory; };
             zizmor = pkgs.zizmor;
             xmllint = pkgs.libxml2;
@@ -178,6 +179,7 @@
               "php-cs-fixer"
               "nixfmt"
               "actionlint"
+              "python"
               "zizmor"
               "xmllint"
               "rsvg-convert"

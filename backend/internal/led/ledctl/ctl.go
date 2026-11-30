@@ -164,6 +164,7 @@ type Ctl struct {
 	bayPorts []string
 
 	syncSt syncState
+	native *nativeLEDStatus
 }
 
 type syncState struct {

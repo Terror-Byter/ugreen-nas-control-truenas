@@ -4,7 +4,7 @@ labels: [enhancement]
 body:
   - type: markdown
     attributes:
-      value: Ideas start in [Discussions, Ideas](https://github.com/ugreen-nas-control/ugreen-nas-control/discussions/new?category=ideas). Use this form for a concrete change that was agreed there.
+      value: Suggest a change for the TrueNAS port here.
   - type: textarea
     id: problem
     attributes:
@@ -27,8 +27,7 @@ body:
         - Fans
         - LEDs
         - Front panel and power-on (buttons, beeper, power-on after power loss)
-        - Dashboard widget
-        - Plugin page
+        - Dashboard
         - MQTT / Home Assistant
         - Install and update
         - Website

@@ -8,7 +8,7 @@ import type { ApiOk } from './contract';
 export type FanHistoryRange = '1h' | '24h';
 
 /** Modifier bits of `mods` (Mod* in backend/internal/fan/drive.go). */
-export const MOD = { quiet: 1, mover: 2, parity: 4, floor: 8, shape: 16, emergency: 32, missing: 64 } as const;
+export const MOD = { quiet: 1, mover: 2, parity: 4, floor: 8, shape: 16, emergency: 32, missing: 64, pool_scan: 128 } as const;
 
 export interface FanHistorySeries {
     id: string;
@@ -27,8 +27,10 @@ export interface FanHistorySeries {
  * idle (all drives asleep), missing, hold, emergency:<reason>, bios, calibration, rival, other.
  */
 export interface FanHistoryResponse extends ApiOk {
-    /** false: the fan daemon is not running; nothing else is set. */
+    /** Whether the upstream fan daemon is running. */
     running: boolean;
+    /** TrueNAS can provide measured samples while the fan daemon is stopped. */
+    source?: 'passive';
     range?: FanHistoryRange;
     /** Seconds per point. */
     step?: number;
@@ -38,6 +40,7 @@ export interface FanHistoryResponse extends ApiOk {
     fans?: { id: string; role: 'cpu' | 'case' | string }[];
     drivers?: string[];
     t?: number[];
+    /** CPU temperature for daemon history, or IT5571 sensor 1 for passive history. */
     cpu?: (number | null)[];
     /** The hottest drive (the case fans' input), °C. */
     case?: (number | null)[];

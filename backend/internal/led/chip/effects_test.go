@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestHSV(t *testing.T) {
@@ -55,6 +56,31 @@ func TestTemperatureColor(t *testing.T) {
 		if got := temperatureColor(celsius); got != want {
 			t.Errorf("temperatureColor(%v) = %v, want %v", celsius, got, want)
 		}
+	}
+}
+
+func TestTemperatureFadeEasesAndRetargetsWithoutJump(t *testing.T) {
+	start := time.Unix(100, 0)
+	var fade temperatureFade
+	cool, warm, hot := temperatureColor(35), temperatureColor(55), temperatureColor(65)
+	fade.retarget(start, cool)
+	if got, fading := fade.frame(start); got != cool || fading {
+		t.Fatalf("initial sample: %v, fading %v", got, fading)
+	}
+	fade.retarget(start, warm)
+	before, _ := fade.frame(start.Add(temperatureFadeDuration / 4))
+	midAt := start.Add(temperatureFadeDuration / 2)
+	mid, fading := fade.frame(midAt)
+	if !fading || mid != mixRGB(cool, warm, 0.5) || before.r >= mid.r || before.r <= cool.r {
+		t.Fatalf("expected intermediate frames: quarter %v, half %v", before, mid)
+	}
+	fade.retarget(midAt, hot)
+	if got, _ := fade.frame(midAt); got != mid {
+		t.Fatalf("retarget jumped: %v != %v", got, mid)
+	}
+	fade.retarget(midAt.Add(temperatureFadeDuration/4), hot)
+	if got, stillFading := fade.frame(midAt.Add(temperatureFadeDuration)); got != hot || stillFading {
+		t.Fatalf("unchanged target must finish original fade: %v, fading %v", got, stillFading)
 	}
 }
 

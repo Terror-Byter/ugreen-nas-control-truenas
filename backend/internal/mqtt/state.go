@@ -82,23 +82,33 @@ type Alarm struct {
 	Hint  string `json:"hint,omitempty"`
 }
 
+type PoolActivity struct {
+	Pool    string  `json:"pool"`
+	Action  string  `json:"action"`
+	Percent float64 `json:"percent"`
+	ETA     *int64  `json:"eta_s,omitempty"`
+}
+
 type PubState struct {
-	Time       int64       `json:"time"`
-	Model      string      `json:"model"`
-	Unraid     string      `json:"unraid"`
-	Uptime     int         `json:"uptime"`
-	Mode       string      `json:"mode"`
-	FanControl bool        `json:"fan_control"`
-	CPU        *int        `json:"cpu"`
-	Board      *int        `json:"board"`
-	CaseTemp   *int        `json:"case_temp"`
-	Fans       []PubFan    `json:"fans"`
-	Bays       []fan.Bay   `json:"bays"`
-	NVMe       []PubNVMe   `json:"nvme"`
-	Net        []PubNet    `json:"net"`
-	Storage    *PubStorage `json:"storage"`
-	Parity     *PubParity  `json:"parity"`
-	Alarms     []Alarm     `json:"alarms"`
+	PoolActivity []PoolActivity `json:"pool_activity,omitempty"`
+	Platform     string         `json:"platform,omitempty"`
+	Unavailable  []string       `json:"unavailable,omitempty"`
+	Time         int64          `json:"time"`
+	Model        string         `json:"model"`
+	Unraid       string         `json:"unraid"`
+	Uptime       int            `json:"uptime"`
+	Mode         string         `json:"mode"`
+	FanControl   bool           `json:"fan_control"`
+	CPU          *int           `json:"cpu"`
+	Board        *int           `json:"board"`
+	CaseTemp     *int           `json:"case_temp"`
+	Fans         []PubFan       `json:"fans"`
+	Bays         []fan.Bay      `json:"bays"`
+	NVMe         []PubNVMe      `json:"nvme"`
+	Net          []PubNet       `json:"net"`
+	Storage      *PubStorage    `json:"storage"`
+	Parity       *PubParity     `json:"parity"`
+	Alarms       []Alarm        `json:"alarms"`
 }
 
 type Notification struct {

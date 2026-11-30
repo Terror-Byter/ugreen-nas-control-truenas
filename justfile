@@ -17,7 +17,7 @@ default:
 
 # Everything CI runs
 [group('check')]
-check: _deps fmt-check go-lint go-vet go-test parity sh-lint php-lint xml-lint web-check plg-check changes-check generated-check models-check workflows-lint workflows-policy-test docs-check kernel-canary-test fmt-hint-test
+check: _deps fmt-check go-lint go-vet go-test parity sh-lint php-lint xml-lint web-check truenas-check plg-check changes-check generated-check models-check workflows-lint workflows-policy-test docs-check kernel-canary-test fmt-hint-test
 
 # Format everything (writes files): Bun (TS/JS/CSS/HTML/JSON/YAML/Markdown), Go, shell, PHP, XML, Nix
 [group('check')]
@@ -111,7 +111,7 @@ go-build:
 [group('go')]
 [working-directory: 'backend']
 parity shard='':
-    LEDCTL_PARITY=1 LEDCTL_PARITY_SHARD={{ shard }} go test -tags testhooks -v -count=1 -run 'TestParity$|TestNasCtl$' ./internal/led/parity | grep '^parity:'
+    log=$(mktemp); trap 'rm -f "$log"' EXIT; if LEDCTL_PARITY=1 LEDCTL_PARITY_SHARD={{ shard }} go test -tags testhooks -v -count=1 -run 'TestParity$|TestNasCtl$' ./internal/led/parity >"$log" 2>&1; then grep '^parity:' "$log"; else cat "$log"; exit 1; fi
 
 [group('shell')]
 sh-lint:
@@ -133,6 +133,22 @@ web-build: _deps
 [working-directory: 'web']
 web-test: _deps web-build
     bun run test
+
+# TrueNAS fixtures run without a NAS, Docker or hardware devices.
+[group('truenas')]
+truenas-check: _deps
+    bun build web/src/features/nas/i18n/index.ts --target browser --format iife --outfile .build/truenas/i18n.js
+    bun build truenas/monitor.ts --target browser --format iife --outfile .build/truenas/monitor.js
+    bun build truenas/admin.ts --target browser --format iife --outfile .build/truenas/admin.js
+    bun truenas/preview.ts
+    bun truenas/build-cockpit.ts
+    for test in truenas/tests/*.php; do php "$test"; done
+    for test in truenas/tests/*.py; do python3 -B "$test"; done
+    for test in truenas/tests/*.cjs; do UNC_JSDOM="$PWD/web/node_modules/jsdom" bun "$test"; done
+    shellcheck truenas/tests/https-smoke.sh truenas/native/*.sh truenas/test-live-tach.sh
+    shfmt -d truenas/tests/https-smoke.sh truenas/native/*.sh truenas/test-live-tach.sh
+    cd backend && golangci-lint run --build-tags truenas,testhooks ./...
+    cd backend && go test -race -tags truenas,testhooks -count=1 ./internal/fan/... ./internal/mqtt/... ./internal/panel/... ./internal/led/ledctl/...
 
 [group('plugin')]
 plg: go-build web-build

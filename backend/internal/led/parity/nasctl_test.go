@@ -73,6 +73,8 @@ case "$1" in
             echo "no BIOS snapshot" >&2
             exit 1
         fi
+        mkdir -p "$UGREEN_PROC/$$"
+        printf '%s\0daemon\0' "$0" > "$UGREEN_PROC/$$/cmdline"
         exec -a "$SLEEPER" bash -c 'while :; do sleep 1; done'
         ;;
 esac
@@ -115,6 +117,8 @@ func newNasRig(t *testing.T, impl, product string) *nrig {
 	e["UGREEN_PLUGINS_BOOT"] = n.path("boot")
 	e["UGREEN_PLUGINS_WEB"] = n.path("web")
 	e["UGREEN_PROC_MODULES"] = n.path("proc/modules")
+	// Model Linux process ownership explicitly; macOS ps can normalize exec -a.
+	e["UGREEN_PROC"] = n.path("proc")
 	e["UGREEN_SYS_MODULE"] = n.path("sysmod")
 	e["UGREEN_SYS_HWMON"] = n.path("hwmon")
 	e["UGREEN_LED_DIR"] = n.path("led")
@@ -216,7 +220,10 @@ func (n *nrig) sleeper(pidfile string) {
 	}
 	n.cleanup = append(n.cleanup, cmd)
 	go func() { _ = cmd.Wait() }()
-	n.write(pidfile, strconv.Itoa(cmd.Process.Pid)+"\n")
+	pid := strconv.Itoa(cmd.Process.Pid)
+	n.mkdir("proc/" + pid)
+	n.write("proc/"+pid+"/cmdline", n.path("fan/ugreen-nas-fan")+"\x00daemon\x00")
+	n.write(pidfile, pid+"\n")
 }
 
 func (n *nrig) stopAll() {

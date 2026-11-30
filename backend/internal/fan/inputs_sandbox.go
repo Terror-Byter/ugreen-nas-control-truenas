@@ -15,7 +15,7 @@ import (
 
 // Where the user's scripts live and the limits they run under; tests move all of these.
 var (
-	sensorsDir    = envOr("UGREEN_SENSORS_D", "/boot/config/plugins/ugreen-nas-control/sensors.d")
+	sensorsDir    = envOr("UGREEN_SENSORS_D", platformSensorsDir)
 	scriptTimeout = 2 * time.Second
 	// scriptMaxOut: more output than this is a failure, not a truncated reading.
 	scriptMaxOut = 64

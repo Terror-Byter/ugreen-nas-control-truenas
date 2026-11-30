@@ -100,6 +100,13 @@ func (c *Ctl) fxStart() int {
 	c.fxStop()
 
 	leds := c.fxLEDs()
+	if platformExclusiveSoftwareEffect {
+		for _, led := range strings.Split(leds, ",") {
+			if rc := c.stopEffect(led); rc != 0 {
+				return rc
+			}
+		}
+	}
 	args := []string{"--speed", c.fxSpeed()}
 	if c.cfg["fx_reverse"] == "1" {
 		args = append(args, "--reverse")
