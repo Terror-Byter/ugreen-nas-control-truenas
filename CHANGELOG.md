@@ -1,4 +1,6 @@
-# Changelog
+# Upstream Unraid changelog
+
+This branch preserves the original Unraid release history. For this fork’s changes, read the [TrueNAS port changelog](https://github.com/Terror-Byter/ugreen-nas-control-truenas/blob/truenas-port/CHANGELOG.md).
 
 User-visible changes per release, newest first. Written by `bun plugin/tools/changes.ts release` from the files in .changes/; the plugin's change list is generated from this file.
 

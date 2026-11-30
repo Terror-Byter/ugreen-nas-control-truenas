@@ -4,7 +4,7 @@ An unofficial TrueNAS SCALE port of [UGREEN NAS Control](https://github.com/ugre
 
 **Status: tested development build.** The port is running on a physical test NAS. The [TrueNAS source and installer tooling](https://github.com/Terror-Byter/ugreen-nas-control-truenas/tree/truenas-port) are on the `truenas-port` branch. There is no public installable package yet. **Do not use the upstream Unraid installer on TrueNAS.**
 
-[Verified hardware](#verified-hardware) · [Features](#features) · [Downloads and feedback](#downloads-and-feedback) · [Credits](#credits)
+[Verified hardware](#verified-hardware) · [Features](#features) · [TrueNAS changelog](https://github.com/Terror-Byter/ugreen-nas-control-truenas/blob/truenas-port/CHANGELOG.md) · [Downloads and feedback](#downloads-and-feedback) · [Credits](#credits)
 
 ## Verified hardware
 
