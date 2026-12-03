@@ -4,7 +4,21 @@ An unofficial TrueNAS SCALE port of [UGREEN NAS Control](https://github.com/ugre
 
 **Status: [experimental beta](https://github.com/Terror-Byter/ugreen-nas-control-truenas/releases/tag/v2026.11.30-beta.1).** Fresh installs only, on the verified hardware and TrueNAS release below. The full terminal install and rollback were tested offline, not end to end on physical hardware. Use a test NAS with console access. **Do not use the upstream Unraid installer on TrueNAS.**
 
-[Verified hardware](#verified-hardware) · [Features](#features) · [TrueNAS changelog](CHANGELOG.md) · [Downloads and feedback](#downloads-and-feedback) · [Credits](#credits)
+[Quick Install](#quick-install) · [Verified hardware](#verified-hardware) · [Features](#features) · [TrueNAS changelog](CHANGELOG.md) · [Downloads and feedback](#downloads-and-feedback) · [Credits](#credits)
+
+# Quick Install
+
+**Beta 1: fresh installs only** on a test UGREEN NASync DXP4800 GT running TrueNAS SCALE 25.10.8. Have console access.
+
+[Download the Beta 1 installer bundle](https://github.com/Terror-Byter/ugreen-nas-control-truenas/releases/download/v2026.11.30-beta.1/UGREEN-NAS-Control-TrueNAS-2026.11.30-beta.1.tar.gz). Check the archive SHA-256 against the [release notes](https://github.com/Terror-Byter/ugreen-nas-control-truenas/releases/tag/v2026.11.30-beta.1#download-and-verify) before extracting it into a protected, root-owned directory on the NAS.
+
+In the TrueNAS shell, run this from the extracted directory. Replace `POOL` with an online storage pool and `NAS_HOST` with the NAS hostname or IP.
+
+```sh
+sudo sh ./install.sh --manifest-sha256 824aa53803e1d6730fef1a0982999efffac1eacefbc3bd0e5e9ccc1f0ea1edd0 install --pool POOL --host NAS_HOST
+```
+
+The installer previews changes before applying them and prompts you to choose a password for **Admin**. Keep the transaction path it prints for rollback.
 
 ## Verified hardware
 
