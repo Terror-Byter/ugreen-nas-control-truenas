@@ -6,3 +6,4 @@ docs/competition.md | Unraid 7.3 | other projects broke on 7.3.x kernels
 docs/decisions.md | Unraid 7.3 | kernel modules broke on 7.3.x
 docs/unraid.md | Unraid 7.2 | CSS fact about the 7.2 tile layout, not the minimum
 README.md | 25.10.8 | tested TrueNAS SCALE release, not the Unraid plugin version
+README.md | 2026.11.30 | pinned TrueNAS Beta 1 archive filename in the Quick Install download URL
